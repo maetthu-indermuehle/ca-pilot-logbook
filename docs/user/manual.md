@@ -75,6 +75,15 @@ In this order, because later tabs use the earlier ones:
 5. **Flights:** your flights. Old flights can be typed in, or imported (see [section 19](#19-importing-flights-from-another-logbook-for-claude-and-other-llms)). If you don't want to import every old flight, type the totals of your old logbook into the Summary tab instead (see [section 15](#15-the-summary-tab)).
 6. **Aircraft:** after the first flights, set the **Class** of every aircraft (for example Single-engine land). The passenger currency needs it.
 
+### 2.4 Updating your copy
+
+A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself. A new version of the logbook comes in one of two ways, and your flights are safe in both.
+
+1. **Update the script in your own sheet.** Open **Extensions > Apps Script**. In the repository, look at the files in `src/` that changed (the commit list on GitHub shows them), and paste the new content of each into the script file with the same name. Add files that are new, in the same way as in section 2.1. Save, reload the sheet, and click **Logbook > Set up / upgrade sheet**. The setup adds what is new and never deletes or changes your flights. It saves a backup copy of the whole sheet first.
+2. **Start from the newest template.** Make a copy of the newest template, then copy your entries over with paste values: the Flights columns you type into (not the grey calculated ones), and Settings, Pilot, Certifications, Aircraft, Operators, Checkouts, Costs and Expenses. Run **Logbook > Set up / upgrade sheet** at the end. This is more work and easier to get wrong. Use it only if the first way doesn't suit you.
+
+Whichever you choose, **File > Make a copy** first, and compare the totals on the Dashboard before and after.
+
 ## 3. Rules that are always true
 
 1. **One row per flight.** The header is row 1; flights start in row 2. Never insert a row above row 2, and never leave an empty row between flights.
