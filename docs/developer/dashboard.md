@@ -12,7 +12,7 @@ The `Dashboard` tab belongs to the setup script, like `Lists`: every run rewrite
 
 Statuses: **Current** (green), **Expires soon** (yellow, within the warning window), **Expired** (red), **Not recorded** (red: needed but missing, for example no medical), **Not applicable** (grey: the rule doesn't apply, for example IFR without an instrument rating), **Check data** (yellow: data the rules need is missing, for example an aircraft class). The night rating block also uses **Met** (green) and **In progress** (yellow).
 
-Only aeroplane rules exist so far. A helicopter (or other category) never appears on the Dashboard unless a licence of that category is recorded, and per-category lines are in [TODO.md](../../TODO.md).
+Only aeroplane rules exist so far. A helicopter (or other category) never appears on the Dashboard unless a licence of that category is recorded, and per-category lines are [issue #9](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues/9).
 
 Periods follow the boundary rule in [regulations.md](regulations.md): valid through the day before the same date N months later. Entries dated after today don't count.
 
@@ -63,7 +63,7 @@ Below the totals. Flights dated after today don't count.
 
 ## 4. Rating progress [Built, 4b]
 
-Top right. It shows the progress towards the rating chosen in the Settings tab (**Rating I am working towards**, default None). With None it shows one grey line that says to choose one. Only the night rating exists so far; more ratings are added once their requirements are checked against the Standard (see [TODO.md](../../TODO.md)).
+Top right. It shows the progress towards the rating chosen in the Settings tab (**Rating I am working towards**, default None). With None it shows one grey line that says to choose one. Only the night rating exists so far; more ratings are added once their requirements are checked against the Standard (see [issue #10](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues/10)).
 
 Night rating: required against done, with what is still missing, from Standard 421.42 (1), see [regulations.md](regulations.md). Each line is **Met** or **In progress**. Done and Required are shown as text ("1.5 h"); Done is empty while nothing is done yet.
 
@@ -117,7 +117,7 @@ Decisions:
 ## Not in the first version
 
 - Charts: built, on their own tab (see [charts.md](charts.md)); the Dashboard has a sparkline of the hours per month.
-- Progress for other ratings (instrument, VFR-OTT, CPL), see [TODO.md](../../TODO.md).
+- Progress for other ratings (instrument, VFR-OTT, CPL), see [issue #10](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues/10).
 
 ## Rental currency lines [Built, 2026-12]
 

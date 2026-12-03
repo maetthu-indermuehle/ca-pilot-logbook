@@ -28,7 +28,7 @@ An open source pilot logbook in Google Sheets that:
 - Dashboard with totals, currency and progress.
 - Cost overview tab.
 - Print version in Apps Script.
-- Import of flights from another logbook with a CSV (open, see [TODO.md](../../TODO.md)) [Decided].
+- Import of flights from another logbook with a CSV (open, see [issue #3](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues/3)) [Decided].
 
 **Out of scope**
 
@@ -37,7 +37,7 @@ An open source pilot logbook in Google Sheets that:
 
 ## Open source
 
-- **Licence and hosting:** a public GitHub repository [Decided, 2026-12], MIT licence [Decided], with the Apps Script code and the docs. A blank template sheet to copy comes later (see [TODO.md](../../TODO.md)).
+- **Licence and hosting:** a public GitHub repository [Decided, 2026-12], MIT licence [Decided], with the Apps Script code and the docs. A blank template sheet to copy comes later (see [issue #1](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues/1)).
 - **Libraries:** only one so far, **pdf-lib** (MIT licence), bundled as a file in the Apps Script project for the PDF printout [Decided].
 - **Personal data:** the repo holds none: no real flights, people, costs, rental operators, pilot details or scans. Examples are made up [Decided]. Real data lives only in a pilot's own sheet.
 - The general layout of a paper logbook and of a classic printout may be used, because it reflects what Transport Canada requires. It does not have to be copied exactly [Decided].

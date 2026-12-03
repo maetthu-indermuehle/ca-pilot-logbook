@@ -2,7 +2,7 @@
 
 An open source pilot logbook for Canadian pilots, built on Google Sheets with Google Apps Script. It replaces a paper logbook: one row per flight, every total calculated, currency and recency on a dashboard, costs in any currency, charts, and a printable PDF in the layout of a classic paper logbook.
 
-Documentation: `docs/user/` for pilots (`quick-start.md`, `manual.md`), `docs/developer/` for developers (`README.md` is the developer guide; the design records `overview.md`, `column-layout.md`, `dashboard.md`, `records.md`, `regulations.md`, `print.md`, `print-records.md`, `charts.md` and `sheet-setup.md` hold every decision). `TODO.md` lists what is open. Keep `docs/user/manual.md` in step with the schema; a Node test checks the Flights column table, the Check messages and some list values. Items marked [Decided] in the docs are settled, and items marked [Assumption] still need checking.
+Documentation: `docs/user/` for pilots (`quick-start.md`, `manual.md`), `docs/developer/` for developers (`README.md` is the developer guide; the design records `overview.md`, `column-layout.md`, `dashboard.md`, `records.md`, `regulations.md`, `print.md`, `print-records.md`, `charts.md` and `sheet-setup.md` hold every decision). Open work is tracked in the GitHub issues (https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues); there is no TODO file. Keep `docs/user/manual.md` in step with the schema; a Node test checks the Flights column table, the Check messages and some list values. Items marked [Decided] in the docs are settled, and items marked [Assumption] still need checking.
 
 ## Working on it
 
@@ -33,8 +33,8 @@ Documentation: `docs/user/` for pilots (`quick-start.md`, `manual.md`), `docs/de
 - Rental type currency per operator and aircraft type (for example Example Flying Club, 60 days, warning at 14 days). The window lives in `Operators`, the checkouts in `Checkouts`. 
 - The sheet replaces the paper logbook, so entries are self-certified. The 5-year recency flight review and the 24-month recurrent training are signed off on paper, scanned, and linked from the `Certifications` tab.
 - Print [Built]: the author's earlier Python/reportlab print engine was ported to Apps Script with pdf-lib (`src/Print*.js`, plan and decisions in `docs/developer/print.md`). Letter landscape, two-page spread, 22 rows, page total / forwarded / to date, duplex or by hand. Records pages (stand alone and in front of the flight pages, with the yearly summary and reference pages) are built. Later: other formats.
-- Flights from another logbook are imported with the rules in section 19 of the user manual; a CSV import is open (see `TODO.md`).
+- Flights from another logbook are imported with the rules in section 19 of the user manual; a CSV import is open (issue #3).
 
 ## Next steps
 
-See `TODO.md`. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.
+Work is tracked in the GitHub issues. `main` is protected: every change goes through a pull request from a branch, and `node --test` must pass first. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.

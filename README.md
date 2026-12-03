@@ -16,7 +16,7 @@ It is meant to replace a paper logbook: one row per flight, the time entered onc
 
 ## Status
 
-Usable and in daily testing by its author. A blank template sheet to copy is not available yet; for now you set the sheet up yourself with the developer guide. Built: all tabs, the typing script, the Dashboard, Summary, Costs and Charts tabs, the PDF printout of the flight pages and the records pages, a self-test and a purge for a fresh start. Planned: rules for helicopters and other categories, progress for more ratings, a shareable template. See [TODO.md](TODO.md).
+Usable and in daily testing by its author. A blank template sheet to copy is not available yet; for now you set the sheet up yourself with the developer guide. Built: all tabs, the typing script, the Dashboard, Summary, Costs and Charts tabs, the PDF printout of the flight pages and the records pages, a self-test and a purge for a fresh start. Planned: rules for helicopters and other categories, progress for more ratings, a shareable template. Open work is tracked in the [issues](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues).
 
 ## Important
 

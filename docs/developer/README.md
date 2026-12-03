@@ -16,7 +16,6 @@ The logbook is a native Google Sheet with a container-bound Apps Script. Its who
 | `tests/` | Node tests (`node --test`). Never pushed to the sheet. |
 | `docs/user/` | [Quick start](../user/quick-start.md) and [user manual](../user/manual.md). |
 | `docs/developer/` | This guide, the [clasp setup](clasp-setup.md), and the design records (section 12). |
-| `TODO.md` | Planned features and the checklist before the repo goes public. |
 | `CLAUDE.md` | Working rules for Claude Code sessions on this repo. |
 | `clasp.example.json` | Template for `.clasp.json`, which is ignored by git. |
 
@@ -194,7 +193,7 @@ Arrays from the `vm` context belong to another realm, so compare them with `JSON
 | Add a setting | Add it to `SETTINGS`. It gets a named range `Settings_<key>`. Existing sheets get the default once. |
 | Add a list value | Add it to `LISTS`. The Lists tab is rewritten on every run. |
 | Add a Dashboard rule | Verify it against the CARs first and record it in [regulations.md](regulations.md). Write it in `Status.js`, test it in `status.test.js`, feed its input in `statusInput_`. |
-| Add a rating to the progress block | See TODO.md: requirements from Standard 421, a requirement list in `Status.js`, tests, and the value in the `workingRatings` list. |
+| Add a rating to the progress block | See issue #10: requirements from Standard 421, a requirement list in `Status.js`, tests, and the value in the `workingRatings` list. |
 | Move or reshape existing data | A migration in the `migrate` or `migrate rows` step (section 4.4), bump `SCHEMA_VERSION`, describe it in [sheet-setup.md](sheet-setup.md), test it on a copy with real data. |
 | Add a Print Settings row | Add it to `PRINT_SETTINGS` in `Schema.js` (key, label, default, type) and read it in `printConfig_`. Existing sheets get the default once. Add it to the Print Settings table in the manual. |
 | Add a tab | Add it to `TABS` (with `build: true`) and to `BUILD_ORDER`, and a build function in `SetupPages.js` (called from `runSetup_`). |
@@ -237,4 +236,4 @@ The decisions that shape the code most:
 
 ## 14. Not built yet
 
-See [TODO.md](../../TODO.md): other print formats, per-category status lines (helicopters), progress for more ratings, an operator per flight, a CSV import, a shareable template, and the cleanup before publishing.
+See the [issues](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues): other print formats, per-category status lines (helicopters), progress for more ratings, an operator per flight, a CSV import and a shareable template.
