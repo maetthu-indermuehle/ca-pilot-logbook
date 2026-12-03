@@ -1,0 +1,52 @@
+# ca-pilot-logbook
+
+An open source pilot logbook for Canadian pilots, built on Google Sheets with Google Apps Script.
+
+It is meant to replace a paper logbook: one row per flight, the time entered once and every total calculated, currency and recency on a dashboard, flight costs in any currency, and a printable PDF in the classic two-page logbook layout, with page totals, totals forwarded and a signature line.
+
+## What it does
+
+- **Flights** with every column of a paper logbook plus what CAR 401.08 asks for (intermediate stops, flight rules). A typing script fills in IDs, defaults, capitals and new aircraft, types and airports as you type, and a Check column flags rows that don't add up.
+- **Dashboard** with your totals, recent activity, costs, night rating progress and status lines for the medical, 5-year recency, 24-month recurrent training, passengers by day and night, IFR recency and rental currency per operator and type. The rules are checked against the CARs and Standard 421 and tested.
+- **Records** for permits, licences, ratings, medicals, flight reviews, PSTAR, recurrent training, language proficiency and radio certificate, with links to scans; your personal details, address and logbook history.
+- **Charts** of your hours per month, costs per month, and the take-offs and landings you need to carry passengers, with a prediction of when you would lose that currency.
+- **Costs** per flight and per purchase, in any currency, with frozen exchange rates and an overview by category, month, aircraft, type and flight.
+- **PDF printout** in the layout of a paper logbook: a left and a right page per logbook page, a title page, page totals, forwarded and to date, for a duplex printer or by hand, with a flip test to find your printer's settings.
+- **Sheet as code:** the whole structure is built by a setup script from this repository. Running it again upgrades a logbook without touching its data, and saves a backup first.
+
+## Status
+
+Usable and in daily testing by its author. A blank template sheet to copy is not available yet; for now you set the sheet up yourself with the developer guide. Built: all tabs, the typing script, the Dashboard, Summary, Costs and Charts tabs, the PDF printout of the flight pages and the records pages, a self-test and a purge for a fresh start. Planned: rules for helicopters and other categories, progress for more ratings, a shareable template. See [TODO.md](TODO.md).
+
+## Important
+
+This logbook is not approved, endorsed or reviewed by Transport Canada. It is provided as is, without any warranty. The first tab of the sheet, About, says the same. You are responsible for your own records and for checking your currency, recency and medical validity against the current Canadian Aviation Regulations (CARs). Do not rely on the dashboard alone to decide whether you may fly or carry passengers.
+
+## Documentation
+
+**For pilots**
+
+- [Quick start](docs/user/quick-start.md): install, set up and log your first flight in ten minutes.
+- [User manual](docs/user/manual.md): every tab and column, how to read the Dashboard, costs, backups, printing, upgrades, troubleshooting, and the rules for importing flights from another logbook (written for people and for LLMs).
+
+**For developers**
+
+- [Developer guide](docs/developer/README.md): architecture, source files, how the setup and the typing script work, tests, the workflow and how to change things.
+- [Developer setup with clasp](docs/developer/clasp-setup.md): pushing `src/` to a test sheet and a live sheet.
+- Design records: [overview](docs/developer/overview.md), [column layout](docs/developer/column-layout.md), [dashboard and costs](docs/developer/dashboard.md), [records](docs/developer/records.md), [print](docs/developer/print.md), [regulations](docs/developer/regulations.md), [sheet setup](docs/developer/sheet-setup.md).
+
+## Getting started
+
+Pilots: follow the [quick start](docs/user/quick-start.md). Developers:
+
+```sh
+npm install -g @google/clasp   # once
+node --test                    # run the tests, no dependencies needed
+clasp push                     # push src/ to the test sheet (see clasp-setup.md)
+```
+
+Then run **Logbook > Set up / upgrade sheet** and **Logbook > Developer > Run self-test** in the test sheet.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

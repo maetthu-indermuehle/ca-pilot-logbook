@@ -1,0 +1,20 @@
+# Personal data never goes into this repo
+References/
+Certifications/
+exports/
+*.pdf
+*.xlsx
+*.csv
+*.jpeg
+*.jpg
+*.heic
+.clasprc.json
+.claude/settings.local.json
+CLAUDE.local.md
+
+# macOS
+.DS_Store
+
+# clasp project files point to the owner's own sheets
+.clasp.json
+.clasp-*.json
