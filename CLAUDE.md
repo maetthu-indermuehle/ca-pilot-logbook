@@ -37,4 +37,4 @@ Documentation: `docs/user/` for pilots (`quick-start.md`, `manual.md`), `docs/de
 
 ## Next steps
 
-Work is tracked in the GitHub issues. `main` is protected: every change goes through a pull request from a branch, and `node --test` must pass first. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.
+Work is tracked in the GitHub issues. `main` is protected: every change goes through a pull request from a branch, and the checks must pass first: `node --test` and `scripts/check-personal-data.sh` (emails, phone numbers and local paths; it runs in GitHub Actions on every pull request, and you can run it locally). The script can't find names, so still read the diff for personal details. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.
