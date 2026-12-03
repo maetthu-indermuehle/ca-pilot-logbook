@@ -15,9 +15,11 @@ The logbook is a native Google Sheet with a container-bound Apps Script. Its who
 | `src/vendor/` | Third-party code: pdf-lib 1.17.1, unchanged, with its licence and a README. |
 | `tests/` | Node tests (`node --test`). Never pushed to the sheet. |
 | `docs/user/` | [Quick start](../user/quick-start.md) and [user manual](../user/manual.md). |
-| `docs/developer/` | This guide, the [clasp setup](clasp-setup.md), and the design records (section 12). |
+| `docs/developer/` | This guide, the [clasp setup](clasp-setup.md), how the [blank template](template.md) is made, and the design records (section 12). |
 | `CLAUDE.md` | Working rules for Claude Code sessions on this repo. |
 | `clasp.example.json` | Template for `.clasp.json`, which is ignored by git. |
+| `scripts/` | Helper scripts: `check-personal-data.sh`, which CI runs on every pull request. |
+| `.github/workflows/` | GitHub Actions: the tests and the personal data check. |
 
 ## 3. The source files
 
