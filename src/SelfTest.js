@@ -1102,8 +1102,14 @@ function selfTestBackup_(env, t) {
   env.sheet('summary').getRange(3, 2).setValue(5);
   const remarks = [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
 
-  const before = backupSnapshot_(ss);
-  before.created = '';
+  // Empty rows are not backed up, so a gap between two entries closes up in a restore: compare without them.
+  const compact = function (snapshot) {
+    snapshot.created = '';
+    Object.keys(snapshot.tables).forEach(function (k) { snapshot.tables[k] = nonEmptyRows_(snapshot.tables[k]); });
+    Object.keys(snapshot.pilotSections).forEach(function (k) { snapshot.pilotSections[k] = nonEmptyRows_(snapshot.pilotSections[k]); });
+    return snapshot;
+  };
+  const before = compact(backupSnapshot_(ss));
   const beforeText = JSON.stringify(before);
   const flightRows = env.count('flights', 'date');
   t.ok('Backup: the logbook has entries to back up', flightRows > 0 && before.tables.aircraft.length > 0);
@@ -1142,8 +1148,7 @@ function selfTestBackup_(env, t) {
   const lines = [];
   restoreWrite_(ss, parsed, lines);
   env.reset();
-  const after = backupSnapshot_(ss);
-  after.created = '';
+  const after = compact(backupSnapshot_(ss));
   t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, selfTestBackupDiff_(before, after));
   t.equal('Backup: text that starts with "=" or "0" stays text',
     [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
