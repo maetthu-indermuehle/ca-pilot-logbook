@@ -10,6 +10,9 @@
 /** Where the docs live once the project is public. */
 const ABOUT_REPO_URL = 'https://github.com/maetthu-indermuehle/ca-pilot-logbook';
 
+/** The blank template: opening it asks for a copy straight away. The newest release is always there (docs/developer/template.md). */
+const ABOUT_TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy';
+
 /** The one line at the top of the Dashboard. */
 const ABOUT_DASHBOARD_LINE = 'An aid only: you are responsible for your currency and your records. See the About tab.';
 
@@ -99,5 +102,8 @@ function aboutRows_(version) {
     { kind: 'versionInfo', text: versionInfoText_({ version: LOGBOOK_VERSION, date: LOGBOOK_RELEASE_DATE, structure: version }, { version: LOGBOOK_VERSION, structure: version }) },
     { kind: 'text', text: 'The release version is the logbook as a whole and changes with every release. The structure version is the layout of the sheet and only changes when the layout does. After you update the script, run Logbook > Set up / upgrade sheet. It never deletes or changes your flights.' },
     { kind: 'link', text: 'What is new in each version (changelog)', url: ABOUT_REPO_URL + '/blob/main/CHANGELOG.md' },
+    { kind: 'text', text: 'To move to a newer version: export a backup (Logbook > Backup > Export backup now), open the newest template, make a copy, and restore the backup in the copy (Logbook > Backup > Restore from backup...). The manual has the steps.' },
+    { kind: 'link', text: 'The newest version: open the blank template and make a copy', url: ABOUT_TEMPLATE_URL },
+    { kind: 'link', text: 'How to update your logbook (manual, section 2.4)', url: ABOUT_REPO_URL + '/blob/main/docs/user/manual.md#24-updating-your-copy' },
   ];
 }

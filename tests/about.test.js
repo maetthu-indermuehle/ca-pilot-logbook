@@ -32,7 +32,7 @@ test('About: known kinds, links with an address, numbered steps, the version, no
     assert.ok(known.includes(r.kind), `unknown kind ${r.kind}`);
     assert.ok(r.text.length > 0);
     assert.ok(!r.text.includes(String.fromCharCode(8212)), 'em dash');
-    if (r.kind === 'link') assert.match(r.url, /^https:\/\/github\.com\//);
+    if (r.kind === 'link') assert.match(r.url, /^https:\/\/(github\.com\/|docs\.google\.com\/spreadsheets\/d\/[\w-]+\/copy$)/);
     // The box has to fit a row of a few lines; very long paragraphs would be cut off.
     assert.ok(r.text.length <= 600, `${r.kind} text of ${r.text.length} characters is too long`);
   }
@@ -105,4 +105,31 @@ test('About: the version block links to the changelog', () => {
   const link = rows().find((r) => r.kind === 'link' && /changelog/i.test(r.text));
   assert.ok(link);
   assert.match(link.url, /\/blob\/main\/CHANGELOG\.md$/);
+});
+
+test('About: the version block links to the newest template and to the update steps, for people who never open GitHub', () => {
+  const list = rows();
+  const version = list.findIndex((r) => r.kind === 'heading' && r.text === 'Version');
+  const block = list.slice(version);
+  const template = block.find((r) => r.kind === 'link' && /newest version/i.test(r.text));
+  assert.ok(template);
+  assert.strictEqual(template.url, get('ABOUT_TEMPLATE_URL'));
+  assert.match(template.url, /\/copy$/);
+  const update = block.find((r) => r.kind === 'link' && /update your logbook/i.test(r.text));
+  assert.ok(update);
+  assert.match(update.url, /manual\.md#24-updating-your-copy$/);
+  assert.match(block.map((r) => r.text).join('\n'), /Export backup now[\s\S]*Restore from backup/);
+});
+
+test('About: the update link points at a heading that exists in the manual', () => {
+  const manual = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'docs', 'user', 'manual.md'), 'utf8');
+  assert.match(manual, /^### 2\.4 Updating your copy$/m);
+});
+
+test('About: the template link is the one in the README and the template page', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const url = get('ABOUT_TEMPLATE_URL');
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8').includes(url), 'README');
+  assert.ok(fs.readFileSync(path.join(__dirname, '..', 'docs', 'developer', 'template.md'), 'utf8').includes(url), 'template page');
 });

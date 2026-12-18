@@ -11,6 +11,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **Nothing personal inside.** The template has no flights, no pilot details, no certifications, no costs, no scans or links.
 - **The script is the repository's `src/`**, unchanged, at the tag named in the releases table below.
 - **Owned by the project account, not a person.** The template belongs to the project's own Google account, so no personal address shows in the sheet, its sharing or its locks. Make new versions there. Never share the template with a personal account as editor: the locks list their editors, and a copy would carry that over.
+- **The link is in the sheet too.** The About tab links to the newest template (`ABOUT_TEMPLATE_URL` in `src/About.js`), and a test checks that this is the same link as in the README and on this page. If the template is ever replaced by a new sheet, change all three in one pull request.
 - **View access, copy only.** The sharing link is "Anyone with the link can view". Nobody can edit the template, and everybody can copy it.
 
 ## Making a template (or a new version)
