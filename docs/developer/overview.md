@@ -122,6 +122,7 @@ Verified against the CARs and Standard 421 on 2026-11-29. Full rules, quotes and
 16. Operators and checkouts are two tables on two tabs, like a small relational database: the currency window is kept once per operator.
 17. `Certifications` is one table with a Kind column instead of eight tables. The PDF printout groups it by kind, so it can print like the paper records pages.
 18. **Flight time is calculated:** Total in Flights is the sum of the SE and ME time columns, so time is entered once.
+19. **Old backups keep restoring:** a release that is not a new MAJOR version restores every backup made by an earlier release of the same MAJOR version. No removing or renaming backed-up tables, columns, fields or files in a MINOR or PATCH release. A sample backup per MAJOR.MINOR release is restored by a test (`tests/backup-compat.test.js`). Details: [developer guide](README.md), section 13.
 
 ## Open questions
 

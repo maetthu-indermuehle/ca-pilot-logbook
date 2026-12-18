@@ -89,6 +89,14 @@ Built by the setup, but only rows 1 to 6 are yours to edit: the three inputs in 
 
 It keeps the structure (tabs, headers, calculated columns, dropdowns, protection), the Settings, the Costs inputs and the Lists. It also forgets what the typing script added once (for example the single-engine land class rating), and runs the setup again so dropdowns narrowed by the typing script are reset. The self-test checks all of this on its throwaway spreadsheet.
 
+## Backup and restore
+
+**Logbook > Backup** ([`src/Backup.js`](../../src/Backup.js) for the format and the checks, [`src/BackupSheet.js`](../../src/BackupSheet.js) for the sheet, Drive and dialogs) has three items: export now, restore from backup, and automatic backups (weekly or monthly, newest 10 kept). A backup is a ZIP with one CSV per table, the Pilot tab, Settings, Print Settings, Costs inputs, the previous totals and `backup-info.csv` (format version, structure version, release version, row counts).
+
+A restore reads and checks the whole ZIP first, refuses a logbook that already has entries, writes column by column found by key (so a moved column doesn't matter), and runs the setup at the end. Columns are matched by key: new columns stay empty, unknown ones are skipped and listed.
+
+**Old backups keep restoring.** A release that is not a new MAJOR version must restore every backup of an earlier release of the same MAJOR version (developer guide, section 13). Change what a backup holds only by adding. `BACKUP_FORMAT_VERSION` changes only with a new MAJOR version.
+
 ## Language proficiency moved to Certifications
 
 Structure version 14: the aviation language proficiency records are no longer a section of the Pilot tab. They are Certifications rows of kind **Language proficiency** (Type = the language, Level, Issued by, examiner, date), so there can be several, in other languages or from other countries. The first setup run after this change copies the rows of the old section to Certifications once, removes the section from the Pilot tab (and its named range), and says so in the popup. Nothing else about the Pilot tab changes. The copy runs after the dropdowns are renewed (the step "migrate rows"): a dropdown keeps the cells of its list from when it was made, so an old Kind dropdown rejects "Language proficiency" until then. The self-test rebuilds this old shape (a language section in the Pilot tab and an old Kind dropdown) before its second setup run and checks the upgrade.
