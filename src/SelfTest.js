@@ -727,7 +727,9 @@ function selfTestAbout_(env, t, dashboard) {
   const formulas = about.getRange(1, 2, about.getMaxRows(), 1).getFormulas().map(function (r) { return r[0]; })
     .filter(function (f) { return f.indexOf('=LOGBOOK_VERSION_INFO(') === 0; });
   t.equal('About: the version block is a formula with the versions the setup applied',
-    formulas, ['=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', TODAY())']);
+    formulas.map(function (f) { return f.replace(/"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"/, '"<time>"'); }),
+    ['=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', "<time>", TODAY())']);
+  t.ok('About: the version formula holds the time of the setup run', /"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"/.test(formulas[0] || ''), formulas[0]);
   t.equal('About: reminder line on the Dashboard', dashboard.getRange('A2').getValue(), ABOUT_DASHBOARD_LINE);
 }
 

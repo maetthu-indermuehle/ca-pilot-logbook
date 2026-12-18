@@ -19,7 +19,8 @@ const ABOUT_DASHBOARD_LINE = 'An aid only: you are responsible for your currency
  * last setup run saw. When they differ, the last line says to run the setup.
  *
  * @param {{version: string, date: string, structure: number}} live
- * @param {{version: string, structure: number}} setUp The last setup run; empty version when unknown.
+ * @param {{version: string, structure: number, at?: string}} setUp The last setup run; empty version when unknown.
+ *     `at` is when it ran, "YYYY-MM-DD HH:mm" in the spreadsheet's time zone (left out when unknown).
  * @return {string}
  */
 function versionInfoText_(live, setUp) {
@@ -28,7 +29,7 @@ function versionInfoText_(live, setUp) {
     'Structure version ' + live.structure,
   ];
   const known = setUp && setUp.version !== '' && !isNaN(setUp.structure);
-  lines.push('Last set up with: release ' + (known ? setUp.version + ', structure ' + setUp.structure : 'unknown'));
+  lines.push('Last set up with: release ' + (known ? setUp.version + ', structure ' + setUp.structure : 'unknown') + (known && setUp.at ? ', on ' + setUp.at : ''));
   if (!known || setUp.version !== live.version || setUp.structure !== live.structure) {
     lines.push('The script in this sheet is not the one the sheet was set up with. Run Logbook > Set up / upgrade sheet.');
   } else {

@@ -66,6 +66,8 @@ test('About: the version block names both versions, and says to run the setup wh
   assert.match(newerScript, /Last set up with: release 0\.9\.0, structure 19/);
   assert.match(newerScript, /Run Logbook > Set up \/ upgrade sheet\./);
   assert.match(info(live, { version: '0.9.1', structure: 18 }), /Run Logbook/);
+  assert.match(info(live, { version: '0.9.1', structure: 19, at: '2027-01-05 14:30' }), /Last set up with: release 0\.9\.1, structure 19, on 2027-01-05 14:30\n/);
+  assert.doesNotMatch(info(live, { version: '', structure: NaN, at: '2027-01-05 14:30' }), /, on /);
   assert.match(info(live, { version: '', structure: NaN }), /Last set up with: release unknown[\s\S]*Run Logbook/);
 });
 
