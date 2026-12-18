@@ -32,7 +32,7 @@ function setupSheet() {
   // The About tab is the first thing to read, with the disclaimer.
   ss.setActiveSheet(result.sheets.about);
   const changes = result.log.length ? result.log.join('\n') : 'Nothing to add. Formats, dropdowns and protection were re-applied.';
-  const slowest = result.timings.slice().sort(function (x, y) { return y.seconds - x.seconds; }).slice(0, 5)
+  const slowest = result.timings.slice().sort(function (x, y) { return y.seconds - x.seconds; }).slice(0, 12)
     .map(function (t) { return '  ' + t.label + ': ' + t.seconds + ' s'; }).join('\n');
   const timeText = '\n\nTook ' + seconds + ' seconds. The slowest parts:\n' + slowest;
   ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes + timeText, ui.ButtonSet.OK);
