@@ -14,9 +14,35 @@ const ABOUT_REPO_URL = 'https://github.com/maetthu-indermuehle/ca-pilot-logbook'
 const ABOUT_DASHBOARD_LINE = 'An aid only: you are responsible for your currency and your records. See the About tab.';
 
 /**
+ * The Version block of the About tab, as lines of text. `live` is what the script in the
+ * sheet is now (the custom function reads the constants every time), `setUp` is what the
+ * last setup run saw. When they differ, the last line says to run the setup.
+ *
+ * @param {{version: string, date: string, structure: number}} live
+ * @param {{version: string, structure: number}} setUp The last setup run; empty version when unknown.
+ * @return {string}
+ */
+function versionInfoText_(live, setUp) {
+  const lines = [
+    'Release version ' + live.version + ' (' + live.date + ')',
+    'Structure version ' + live.structure,
+  ];
+  const known = setUp && setUp.version !== '' && !isNaN(setUp.structure);
+  lines.push('Last set up with: release ' + (known ? setUp.version + ', structure ' + setUp.structure : 'unknown'));
+  if (!known || setUp.version !== live.version || setUp.structure !== live.structure) {
+    lines.push('The script in this sheet is not the one the sheet was set up with. Run Logbook > Set up / upgrade sheet.');
+  } else {
+    lines.push('The script and the setup match.');
+  }
+  return lines.join('\n');
+}
+
+/**
  * The rows of the About tab, top down. `kind`: 'title', 'subtitle', 'warningTitle'
  * and 'warning' (the red box), 'warningStrong' (a bold paragraph in the box),
- * 'heading', 'text', 'step' (a numbered line) and 'link' (text, then url).
+ * 'heading', 'text', 'step' (a numbered line), 'link' (text, then url) and
+ * 'versionInfo' (the setup writes a formula that shows the live version; `text` is
+ * what it shows right after a setup run).
  *
  * @param {number} version The structure version (SCHEMA_VERSION).
  * @return {{kind: string, text: string, url?: string}[]}
@@ -43,6 +69,7 @@ function aboutRows_(version) {
     { kind: 'link', text: 'User manual (every tab and column)', url: ABOUT_REPO_URL + '/blob/main/docs/user/manual.md' },
     { kind: 'link', text: 'Source code, updates and issues', url: ABOUT_REPO_URL },
     { kind: 'heading', text: 'Version' },
-    { kind: 'text', text: 'Structure version ' + version + '. After you update the script, run Logbook > Set up / upgrade sheet. It never deletes or changes your flights.' },
+    { kind: 'versionInfo', text: versionInfoText_({ version: LOGBOOK_VERSION, date: LOGBOOK_RELEASE_DATE, structure: version }, { version: LOGBOOK_VERSION, structure: version }) },
+    { kind: 'text', text: 'The release version is the logbook as a whole and changes with every release. The structure version is the layout of the sheet and only changes when the layout does. After you update the script, run Logbook > Set up / upgrade sheet. It never deletes or changes your flights.' },
   ];
 }

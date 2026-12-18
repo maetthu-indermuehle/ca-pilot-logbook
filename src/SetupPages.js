@@ -325,6 +325,8 @@ function buildAbout_(sheets, fresh) {
     const row = i + 2; // one empty row on top
     const cell = sheet.getRange(row, 2);
     cell.setValue(r.text).setWrap(true).setVerticalAlignment('top').setFontSize(11);
+    // The version lines are a formula, so they show the script that is really in the sheet.
+    if (r.kind === 'versionInfo') cell.setFormula('=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', NOW())');
     let size = 11;
     if (r.kind === 'title') { size = 22; cell.setFontSize(size).setFontWeight('bold'); }
     else if (r.kind === 'subtitle') { cell.setFontColor('#555555'); }
@@ -338,7 +340,7 @@ function buildAbout_(sheets, fresh) {
       if (r.kind === 'warningTitle') { size = 14; cell.setFontSize(size).setFontWeight('bold').setFontColor(red); }
       if (r.kind === 'warningStrong') cell.setFontWeight('bold');
     }
-    sheet.setRowHeight(row, heightOf(r.text, size));
+    sheet.setRowHeight(row, r.kind === 'versionInfo' ? 5 * 18 + 10 : heightOf(r.text, size));
   });
   // The red frame around the disclaimer.
   sheet.getRange(boxFirst, 2, boxLast - boxFirst + 1, 1)

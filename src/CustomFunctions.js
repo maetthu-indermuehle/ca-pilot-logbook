@@ -44,6 +44,24 @@ function LOGBOOK_STATUS(flights, aircraft, certifications, operators, checkouts,
   }
 }
 
+/**
+ * The Version block of the About tab. The setup writes this formula with the
+ * versions it applied; the script's own versions are read here every time, so the
+ * text shows the code that is really in the sheet.
+ *
+ * @param {string} setUpVersion The release version the setup applied.
+ * @param {number} setUpStructure The structure version the setup applied.
+ * @param {Date} now NOW(), so the cell is recalculated when the sheet is opened.
+ * @return {string}
+ * @customfunction
+ */
+function LOGBOOK_VERSION_INFO(setUpVersion, setUpStructure, now) {
+  return versionInfoText_(
+    { version: LOGBOOK_VERSION, date: LOGBOOK_RELEASE_DATE, structure: SCHEMA_VERSION },
+    { version: String(setUpVersion), structure: Number(setUpStructure) }
+  );
+}
+
 /** The spreadsheet's time zone, read once per call. */
 function timeZone_() {
   if (!timeZone_.value) {

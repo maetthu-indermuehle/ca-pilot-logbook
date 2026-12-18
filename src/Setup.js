@@ -30,7 +30,7 @@ function setupSheet() {
   // The About tab is the first thing to read, with the disclaimer.
   ss.setActiveSheet(result.sheets.about);
   const changes = result.log.length ? result.log.join('\n') : 'Nothing to add. Formats, dropdowns and protection were re-applied.';
-  ui.alert('Logbook setup (structure version ' + SCHEMA_VERSION + ')', changes, ui.ButtonSet.OK);
+  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes, ui.ButtonSet.OK);
 }
 
 /**

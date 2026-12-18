@@ -723,6 +723,11 @@ function selfTestAbout_(env, t, dashboard) {
   t.ok('About: disclaimer title', texts.some(function (x) { return x.indexOf('READ THIS FIRST') === 0; }));
   t.ok('About: the pilot is responsible', texts.some(function (x) { return x.indexOf('You, the pilot, alone are responsible') === 0; }));
   t.equal('About: the first tab', env.ss.getSheets()[0].getName(), 'About');
+  const versionCell = env.ss.getSheets()[0].getDataRange().getValues().map(function (r) { return String(r[1]); })
+    .filter(function (x) { return x.indexOf('Release version') === 0; })[0] || '';
+  t.ok('About: the version block shows both versions, set up with this script',
+    versionCell.indexOf('Release version ' + LOGBOOK_VERSION) === 0 && versionCell.indexOf('Structure version ' + SCHEMA_VERSION) !== -1 &&
+    versionCell.indexOf('The script and the setup match.') !== -1, versionCell);
   t.equal('About: reminder line on the Dashboard', dashboard.getRange('A2').getValue(), ABOUT_DASHBOARD_LINE);
 }
 
