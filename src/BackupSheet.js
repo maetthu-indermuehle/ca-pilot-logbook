@@ -131,3 +131,184 @@ function backupReadSettings_(sheet, iso) {
     .filter(function (row) { return row[0] !== ''; })
     .map(function (row) { return [row[0], iso(row[2])]; });
 }
+
+// ---------------------------------------------------------------------------
+// Restore
+// ---------------------------------------------------------------------------
+
+/** Logbook > Backup > Restore from backup...: a dialog with a file picker. */
+function restoreBackup() {
+  const ui = SpreadsheetApp.getUi();
+  const html = '<div style="font:13px Arial">' +
+    '<p>Choose a backup file (the ZIP made by <b>Export backup now</b>). Restore only works into an <b>empty</b> logbook: ' +
+    'a fresh copy of the template, or one you purged. The Settings, Print Settings and Costs inputs are replaced by the backup\'s values.</p>' +
+    '<p>Download the ZIP from Drive first if it is not on this computer. The restore can take a few minutes. Keep this window open until it says it is done.</p>' +
+    '<p><input type="file" id="file" accept=".zip,application/zip"></p>' +
+    '<p><button id="go" onclick="start()">Restore</button></p>' +
+    '<div id="out" style="white-space:pre-wrap"></div>' +
+    '<script>' +
+    'function show(lines, bad) { var out = document.getElementById("out"); out.style.color = bad ? "#a00" : "#000"; out.textContent = lines.join("\\n"); document.getElementById("go").disabled = false; }' +
+    'function start() {' +
+    '  var f = document.getElementById("file").files[0];' +
+    '  if (!f) { show(["Choose a file first."], true); return; }' +
+    '  document.getElementById("go").disabled = true;' +
+    '  document.getElementById("out").style.color = "#000";' +
+    '  document.getElementById("out").textContent = "Restoring... please wait.";' +
+    '  var reader = new FileReader();' +
+    '  reader.onload = function () {' +
+    '    var bytes = new Uint8Array(reader.result), binary = "";' +
+    '    for (var i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));' +
+    '    google.script.run.withSuccessHandler(function (r) { show(r.lines, !r.ok); })' +
+    '      .withFailureHandler(function (e) { show(["The restore stopped: " + e.message, "Nothing more was changed after this point. Run Logbook > Set up / upgrade sheet, then check the tabs."], true); })' +
+    '      .restoreBackupUpload(btoa(binary));' +
+    '  };' +
+    '  reader.onerror = function () { show(["The file could not be read."], true); };' +
+    '  reader.readAsArrayBuffer(f);' +
+    '}' +
+    '</script></div>';
+  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(560).setHeight(420), 'Restore from backup');
+}
+
+/**
+ * Called by the restore dialog with the ZIP as base64 text. Checks everything
+ * first (nothing is written until the whole backup has been read and the
+ * logbook is known to be empty), then writes, then runs the setup.
+ * Returns { ok, lines } for the dialog.
+ */
+function restoreBackupUpload(base64) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let files;
+  try {
+    files = backupUnzip_(base64);
+  } catch (err) {
+    return { ok: false, lines: ['This is not a ZIP file the restore can read: ' + errorText_(err)] };
+  }
+  const parsed = backupParse_(files, SCHEMA_VERSION);
+  if (parsed.errors.length) return { ok: false, lines: ['Nothing was restored.'].concat(parsed.errors) };
+
+  const blocker = restoreBlocker_(restoreEntryCounts_(ss));
+  if (blocker) return { ok: false, lines: ['Nothing was restored.', blocker] };
+
+  const lines = ['The backup "' + parsed.info.spreadsheet + '" from ' + parsed.info.created + ' was read.'];
+  try {
+    restoreWrite_(ss, parsed, lines);
+  } catch (err) {
+    lines.unshift('The restore stopped part way: ' + errorText_(err), 'Run Logbook > Developer > Purge all entries..., then try again.');
+    return { ok: false, lines: lines };
+  }
+  try {
+    runSetup_(ss, { backup: false });
+    lines.push('The setup ran: dropdowns, Dashboard and Charts are rebuilt, and an older backup was brought up to date.');
+  } catch (err) {
+    lines.push('The data is restored, but the setup stopped: ' + errorText_(err), 'Run Logbook > Set up / upgrade sheet.');
+    return { ok: false, lines: lines };
+  }
+  parsed.warnings.forEach(function (w) { lines.push('Note: ' + w); });
+  if (parsed.skipped.length) lines.push('Skipped, because this version does not know them: ' + parsed.skipped.join(', ') + '.');
+  lines.push('Done. Close this window and reload the spreadsheet.');
+  return { ok: true, lines: lines };
+}
+
+/** The files of a backup ZIP (base64 text) as { name: text }. Folders and junk files are ignored. */
+function backupUnzip_(base64) {
+  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'application/zip', 'backup.zip');
+  const files = {};
+  Utilities.unzip(blob).forEach(function (b) {
+    const name = backupFileKey_(b.getName());
+    if (name) files[name] = b.getDataAsString('UTF-8');
+  });
+  return files;
+}
+
+/**
+ * How many entries each place holds, counted the way the purge counts them:
+ * a table key per table, 'pilot' for the Pilot tab and 'summary' for the
+ * previous totals. Used to refuse a restore into a logbook that has entries.
+ */
+function restoreEntryCounts_(ss) {
+  const snapshot = backupSnapshot_(ss);
+  const counts = {};
+  Object.keys(snapshot.tables).forEach(function (k) { counts[k] = nonEmptyRows_(snapshot.tables[k]).length; });
+  counts.pilot = snapshot.keyValues.pilot.filter(function (r) { return r[1] !== ''; }).length +
+    Object.keys(snapshot.pilotSections).reduce(function (n, k) { return n + nonEmptyRows_(snapshot.pilotSections[k]).length; }, 0);
+  counts.summary = snapshot.keyValues['summary-previous'].filter(function (r) { return r[1] !== ''; }).length;
+  return counts;
+}
+
+/**
+ * Writes a parsed backup (see backupParse_) into the empty logbook. Script
+ * writes do not run the typing script, so nothing is recomputed or renamed.
+ * Adds a line per part to `lines`.
+ */
+function restoreWrite_(ss, parsed, lines) {
+  const text = function (value) {
+    // A text that starts with "=" would become a formula; the apostrophe keeps it text.
+    return typeof value === 'string' && value.charAt(0) === '=' ? '\'' + value : value;
+  };
+
+  backupTables_().forEach(function (t) {
+    const data = parsed.tables[t.key];
+    if (!data || !data.rows.length) return;
+    const sheet = findTab_(ss, t.key);
+    if (!sheet) { lines.push('The tab for ' + t.key + ' is missing, so its ' + data.rows.length + ' rows were skipped.'); return; }
+    const map = findColumns_(sheet);
+    const need = data.rows.length + 1;
+    if (sheet.getMaxRows() < need) sheet.insertRowsAfter(sheet.getMaxRows(), need - sheet.getMaxRows());
+    data.keys.forEach(function (key, i) {
+      if (!map[key]) return;
+      sheet.getRange(2, map[key], data.rows.length, 1).setValues(data.rows.map(function (r) { return [text(r[i])]; }));
+    });
+    lines.push(tabByKey_(t.key).name + ': ' + data.rows.length + ' rows restored.');
+  });
+
+  // Pilot tab: single fields, then the two sections.
+  const pilot = parsed.keyValues.pilot || [];
+  pilot.forEach(function (kv) {
+    const range = ss.getRangeByName(PILOT_RANGE_PREFIX + kv[0]);
+    if (range) range.setValue(text(kv[1]));
+  });
+  if (pilot.length) lines.push('Pilot: ' + pilot.length + ' details restored.');
+  PILOT_SECTIONS.forEach(function (section) {
+    const rows = parsed.sections[section.key] || [];
+    if (!rows.length) return;
+    const range = ss.getRangeByName(PILOT_RANGE_PREFIX + section.key);
+    if (!range) { lines.push('The Pilot tab has no "' + section.title + '" block, so its rows were skipped.'); return; }
+    if (rows.length > range.getNumRows()) throw new Error('"' + section.title + '" has ' + rows.length + ' rows, but the Pilot tab only has room for ' + range.getNumRows() + '.');
+    range.offset(0, 0, rows.length, section.columns.length).setValues(rows.map(function (r) { return r.map(text); }));
+    lines.push('Pilot, ' + section.title + ': ' + rows.length + ' rows restored.');
+  });
+
+  [['settings', 'settings'], ['print-settings', 'printSettings']].forEach(function (pair) {
+    const kvs = parsed.keyValues[pair[0]] || [];
+    if (!kvs.length) return;
+    const sheet = findTab_(ss, pair[1]);
+    if (!sheet || sheet.getLastRow() < 2) return;
+    const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3);
+    const keys = range.getValues().map(function (r) { return r[0]; });
+    let done = 0;
+    kvs.forEach(function (kv) {
+      const row = keys.indexOf(kv[0]);
+      if (row === -1) return;
+      sheet.getRange(row + 2, 3).setValue(text(kv[1]));
+      done++;
+    });
+    lines.push(tabByKey_(pair[1]).name + ': ' + done + ' of ' + kvs.length + ' values restored.');
+  });
+
+  const costs = findTab_(ss, 'costs');
+  const costRows = { displayCurrency: 3, from: 4, to: 5 };
+  (parsed.keyValues['costs-inputs'] || []).forEach(function (kv) {
+    if (costs && costRows[kv[0]]) costs.getRange(costRows[kv[0]], 2).setValue(kv[1]);
+  });
+
+  const summary = findTab_(ss, 'summary');
+  const totals = dashboardTotals_();
+  (parsed.keyValues['summary-previous'] || []).forEach(function (kv) {
+    const i = totals.map(function (t) { return t.label; }).indexOf(kv[0]);
+    if (summary && i !== -1) summary.getRange(3, 2 + i).setValue(kv[1]);
+  });
+
+  (parsed.keyValues['script-memory'] || []).forEach(function (kv) {
+    if (kv[0] === 'autoAdded') writeFileMeta_(ss, AUTO_ADDED_META_KEY, kv[1]);
+  });
+}

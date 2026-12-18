@@ -250,6 +250,57 @@ test('restore: only into an empty logbook, and the message says what is in the w
   assert.match(message, /Purge/);
 });
 
+const parseFiles = (assembled) => Object.fromEntries(assembled.files.map((f) => [f.name, f.text]));
+
+test('parse: a backup comes back as the values that went in', () => {
+  const cols = get('backupColumns_')('flights');
+  const row = cols.map((c) => (c.key === 'date' ? '2026-03-01' : c.key === 'registration' ? 'C-GAAA' : ''));
+  const assembled = get('backupAssemble_')({
+    schemaVersion: get('SCHEMA_VERSION'), created: 'x', spreadsheetName: 'x',
+    tables: { flights: [row, cols.map(() => '')] },
+    pilotSections: { addresses: [['2026-01-01', '1 Example Street', 'Vancouver', 'BC', 'V1V 1V1', 'Canada', '', '', '', '']] },
+    keyValues: { pilot: [['surname', 'Example'], ['dateOfBirth', '1990-05-17']], 'costs-inputs': [['displayCurrency', 'CAD'], ['from', '2026-01-01']], 'summary-previous': [['Total flight time', 12.5]], settings: [['a', 'b']] },
+  });
+  const r = plain(get('backupParse_')(parseFiles(assembled), get('SCHEMA_VERSION')));
+  assert.deepStrictEqual(r.errors, []);
+  assert.strictEqual(r.tables.flights.rows.length, 1);
+  const keys = r.tables.flights.keys;
+  assert.strictEqual(r.tables.flights.rows[0][keys.indexOf('date')], get('daySerial_')(2026, 3, 1));
+  assert.strictEqual(r.tables.flights.rows[0][keys.indexOf('registration')], 'C-GAAA');
+  assert.strictEqual(r.sections.addresses[0][1], '1 Example Street');
+  assert.deepStrictEqual(r.keyValues.pilot, [['surname', 'Example'], ['dateOfBirth', get('daySerial_')(1990, 5, 17)]]);
+  assert.deepStrictEqual(r.keyValues['costs-inputs'], [['displayCurrency', 'CAD'], ['from', get('daySerial_')(2026, 1, 1)]]);
+  assert.deepStrictEqual(r.keyValues['summary-previous'], [['Total flight time', 12.5]]);
+  assert.deepStrictEqual(r.keyValues.settings, [['a', 'b']]);
+});
+
+test('parse: nothing is read when a check fails, and a bad cell names its file, row and column', () => {
+  const bad = plain(get('backupParse_')({ 'flights.csv': 'id' }, get('SCHEMA_VERSION')));
+  assert.ok(bad.errors.length && Object.keys(bad.tables).length === 0);
+  const cols = get('backupColumns_')('flights');
+  const files = parseFiles(get('backupAssemble_')({ schemaVersion: get('SCHEMA_VERSION'), created: 'x', spreadsheetName: 'x', tables: { flights: [cols.map((c) => (c.key === 'date' ? '2026-03-01' : ''))] } }));
+  files['flights.csv'] = files['flights.csv'].replace('2026-03-01', 'soon');
+  const r = plain(get('backupParse_')(files, get('SCHEMA_VERSION')));
+  assert.ok(r.errors.some((e) => /^flights\.csv: Row 2, column "date": "soon" is not a date/.test(e)));
+});
+
+test('parse: columns this version does not know are listed as skipped', () => {
+  const files = parseFiles(get('backupAssemble_')({ schemaVersion: get('SCHEMA_VERSION'), created: 'x', spreadsheetName: 'x' }));
+  files['airports.csv'] = 'ident,futureColumn\r\n';
+  files['backup-info.csv'] = get('backupInfoText_')({ schemaVersion: get('SCHEMA_VERSION'), created: 'x', spreadsheetName: 'x', counts: {} });
+  const r = plain(get('backupParse_')(files, get('SCHEMA_VERSION')));
+  assert.ok(r.skipped.some((s) => /airports\.csv: futureColumn/.test(s)));
+});
+
+test('zip names: folders from a re-zipped backup are ignored, junk files are not part of it', () => {
+  const key = get('backupFileKey_');
+  assert.strictEqual(key('flights.csv'), 'flights.csv');
+  assert.strictEqual(key('Logbook backup/flights.csv'), 'flights.csv');
+  assert.strictEqual(key('__MACOSX/Logbook backup/._flights.csv'), '');
+  assert.strictEqual(key('Logbook backup/'), '');
+  assert.strictEqual(key('.DS_Store'), '');
+});
+
 test('names: manual and automatic backups have their own file names', () => {
   const parts = { year: 2026, month: 3, day: 7, hour: 9, minute: 5 };
   assert.strictEqual(get('backupFileName_')(false, parts), 'Logbook backup 2026-03-07 0905.zip');

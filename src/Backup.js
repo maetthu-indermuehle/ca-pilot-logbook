@@ -385,7 +385,87 @@ function restoreBlocker_(counts) {
   const filled = Object.keys(counts).filter(function (k) { return counts[k] > 0; });
   if (!filled.length) return '';
   return 'This logbook already has entries (' + filled.join(', ') + '). A restore only works into an empty logbook: ' +
-    'make a new copy of the template, or use Logbook > Developer > Purge all entries first (it saves a backup copy).';
+    'make a new copy of the template, or use Logbook > Developer > Purge all entries... first (it saves a backup copy).';
+}
+
+/**
+ * The file name inside a ZIP, without any folder in front, or '' for files
+ * that are not part of the backup (Mac's __MACOSX folder, hidden "._" files,
+ * folders). A pilot who zips the unpacked backup again on a Mac gets a folder
+ * level, and that must still work.
+ */
+function backupFileKey_(path) {
+  if (/(^|\/)__MACOSX\//.test(path)) return '';
+  const name = String(path).split('/').pop();
+  if (name === '' || name.indexOf('.') === 0) return '';
+  return name;
+}
+
+/**
+ * Reads a whole backup into values, before anything is written. Runs the
+ * checks of checkBackup_ first, then reads every file and reports the first
+ * problem in each file in plain words. Nothing here touches the sheet.
+ *
+ * @param {Object<string, string>} files File name (with .csv) to text.
+ * @param {number} schemaVersion SCHEMA_VERSION of this script.
+ * @return {{
+ *   errors: string[], warnings: string[], info: Object|null,
+ *   tables: Object<string, {keys: string[], rows: Array<Array<string|number>>}>,
+ *   sections: Object<string, Array<Array<string|number>>>,
+ *   keyValues: Object<string, Array<Array<string|number>>>,
+ *   skipped: string[]
+ * }} `tables` per table key, `sections` per Pilot section key (columns in the order of
+ *     PILOT_SECTIONS), `keyValues` per file name without .csv as [key, value] rows with
+ *     dates as day numbers where the key is a date. `skipped` lists columns the backup
+ *     has that this version does not know. Only filled when `errors` is empty.
+ */
+function backupParse_(files, schemaVersion) {
+  const checked = checkBackup_(files, schemaVersion);
+  const result = { errors: checked.errors.slice(), warnings: checked.warnings.slice(), info: checked.info, tables: {}, sections: {}, keyValues: {}, skipped: [] };
+  if (result.errors.length) return result;
+  const fail = function (file, err) { result.errors.push(file + ': ' + err.message); };
+
+  backupTables_().forEach(function (t) {
+    const name = t.file + '.csv';
+    if (files[name] === undefined) { result.tables[t.key] = { keys: [], rows: [] }; return; }
+    try {
+      const parsed = backupTableParse_(files[name], backupColumns_(t.key));
+      result.tables[t.key] = { keys: parsed.keys, rows: nonEmptyRows_(parsed.rows) };
+      parsed.unknown.forEach(function (k) { result.skipped.push(name + ': ' + k); });
+    } catch (err) { fail(name, err); }
+  });
+
+  Object.keys(BACKUP_PILOT_SECTION_FILES).forEach(function (file) {
+    const name = file + '.csv';
+    const key = BACKUP_PILOT_SECTION_FILES[file];
+    if (files[name] === undefined) { result.sections[key] = []; return; }
+    const section = PILOT_SECTIONS.filter(function (x) { return x.key === key; })[0];
+    try {
+      const parsed = backupTableParse_(files[name], section.columns);
+      result.sections[key] = nonEmptyRows_(parsed.rows);
+      parsed.unknown.forEach(function (k) { result.skipped.push(name + ': ' + k); });
+    } catch (err) { fail(name, err); }
+  });
+
+  // [key, value] files. A value is turned into a number or a day number only where the key says so.
+  const typeOf = {
+    pilot: PILOT_FIELDS.reduce(function (m, f) { m[f.key] = f.type; return m; }, {}),
+    'costs-inputs': { from: 'date', to: 'date' },
+  };
+  BACKUP_KEY_VALUE_FILES.forEach(function (file) {
+    const name = file + '.csv';
+    if (files[name] === undefined) { result.keyValues[file] = []; return; }
+    try {
+      result.keyValues[file] = csvParse_(files[name]).slice(1).map(function (row) {
+        const key = row[0];
+        const text = row.length > 1 ? row[1] : '';
+        let type = (typeOf[file] || {})[key];
+        if (file === 'summary-previous') type = 'number';
+        return [key, type ? decodeCell_(text, type) : text];
+      });
+    } catch (err) { fail(name, err); }
+  });
+  return result;
 }
 
 // ---------------------------------------------------------------------------
