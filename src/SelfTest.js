@@ -727,7 +727,7 @@ function selfTestAbout_(env, t, dashboard) {
   const formulas = about.getRange(1, 2, about.getMaxRows(), 1).getFormulas().map(function (r) { return r[0]; })
     .filter(function (f) { return f.indexOf('=LOGBOOK_VERSION_INFO(') === 0; });
   t.equal('About: the version block is a formula with the versions the setup applied',
-    formulas, ['=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', NOW())']);
+    formulas, ['=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', TODAY())']);
   t.equal('About: reminder line on the Dashboard', dashboard.getRange('A2').getValue(), ABOUT_DASHBOARD_LINE);
 }
 

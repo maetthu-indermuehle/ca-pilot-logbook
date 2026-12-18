@@ -51,11 +51,11 @@ function LOGBOOK_STATUS(flights, aircraft, certifications, operators, checkouts,
  *
  * @param {string} setUpVersion The release version the setup applied.
  * @param {number} setUpStructure The structure version the setup applied.
- * @param {Date} now NOW(), so the cell is recalculated when the sheet is opened.
+ * @param {Date} today TODAY(), so the cell is recalculated at least once a day (a custom function may not take NOW()).
  * @return {string}
  * @customfunction
  */
-function LOGBOOK_VERSION_INFO(setUpVersion, setUpStructure, now) {
+function LOGBOOK_VERSION_INFO(setUpVersion, setUpStructure, today) {
   return versionInfoText_(
     { version: LOGBOOK_VERSION, date: LOGBOOK_RELEASE_DATE, structure: SCHEMA_VERSION },
     { version: String(setUpVersion), structure: Number(setUpStructure) }

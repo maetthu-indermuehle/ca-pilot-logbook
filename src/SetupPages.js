@@ -326,7 +326,7 @@ function buildAbout_(sheets, fresh) {
     const cell = sheet.getRange(row, 2);
     cell.setValue(r.text).setWrap(true).setVerticalAlignment('top').setFontSize(11);
     // The version lines are a formula, so they show the script that is really in the sheet.
-    if (r.kind === 'versionInfo') cell.setFormula('=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', NOW())');
+    if (r.kind === 'versionInfo') cell.setFormula('=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', TODAY())');
     let size = 11;
     if (r.kind === 'title') { size = 22; cell.setFontSize(size).setFontWeight('bold'); }
     else if (r.kind === 'subtitle') { cell.setFontColor('#555555'); }
