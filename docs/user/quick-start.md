@@ -45,6 +45,7 @@ Green is current, yellow expires soon or needs data, red is expired or missing, 
 
 - **File > Make a copy** now and then, and **File > Download > Microsoft Excel** for an offline copy.
 - **File > Version history** undoes mistakes.
+- **Logbook > Backup > Automatic backups...** saves a ZIP of all your entries in the **Logbook backups** folder every week or month. **Export backup now** does it on demand, and **Restore from backup...** brings it back into an empty logbook.
 - The setup saves a backup in the **Logbook backups** folder before it changes a sheet with flights.
 
 ## Coming from another logbook?
