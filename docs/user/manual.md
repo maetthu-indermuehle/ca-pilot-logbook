@@ -125,6 +125,7 @@ The first tab, **About**, holds the disclaimer: this logbook is a record-keeping
 | Pilot | Your name, date of birth, address history and earlier logbooks | You |
 | Summary | Yearly totals, with a row for the totals of an earlier logbook | The script (row 3 is yours) |
 | Lists | The dropdown values and the live exchange rates | The script. Never write. |
+| Licence | What you may do with your copy, in short, the full licence text and the licences of the code that comes with the logbook | The script |
 
 The **Print Settings** tab holds the choices for the PDF printout (section 18).
 

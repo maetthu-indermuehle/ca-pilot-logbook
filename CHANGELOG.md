@@ -2,6 +2,22 @@
 
 Each release has a section: what is new, what changed, and whether a backup from an older version restores cleanly. The version is `MAJOR.MINOR.PATCH`. The structure version (the sheet's layout, used by the setup and the restore) is named in each section; it often stays the same between releases.
 
+## 0.10.0 (2026-12-18)
+
+Structure version: 20.
+
+What is new:
+
+- **Licence tab** (the last tab): a short summary of what the licence allows, the full MIT licence text, and the licence notices of the code that comes with the logbook (pdf-lib and the libraries inside it). The pdf-lib notice did not reach copies of the sheet before.
+- **About tab:** explains Google's "unverified app" warning (Advanced, Go to, Allow), what the script may do with your Google account and why, that all the code is open and can be compared with the copy in your sheet, and how to build the logbook yourself. It links to the changelog, to the newest template and to the update steps in the manual.
+- Step numbers on the About tab count from 1 in each block.
+- README and quick start: a "Get the logbook" section, and the same explanation of the warning.
+- Manual 2.4: how to see which version you have and what is new.
+
+What changed: the structure version is 20 because of the new Licence tab. Run Logbook > Set up / upgrade sheet to add it.
+
+Backups from 0.9.0 restore into this version.
+
 ## 0.9.0 (2026-12-18)
 
 A test release: it checks the release process before anything is announced.

@@ -79,6 +79,7 @@ The text printed in a typical Canadian paper logbook requires a personal log wit
 | Settings | Main currency, warning windows, default pilot name, home airport. See [records.md](records.md). |
 | Print Settings | Settings for the PDF printout (same labels as the Mac version). |
 | Lists | Helper lists: air exercises (Flight Training Manual 1 to 30), categories, dropdown values. |
+| Licence | The last tab: a short summary of what the licence allows, the licence text, and the notices of the vendored code. Text in `src/Licence.js`. |
 
 **Aircraft and airports [Decided]:** I type the registration or identifier directly into the flight row. Every new value automatically appears in the Aircraft or Airports tab, where I can add details. In the flight row the field is a dropdown from that list, but I can still type a new value. How this is built is up to Claude and can change later. The current plan: a script adds every new value to the list tab as soon as I type it, and the dropdown is set to warn instead of reject. The CSV import has to add new values itself, because the edit script only reacts to typing.
 

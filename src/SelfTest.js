@@ -396,6 +396,15 @@ function selfTestSetup_(env, t) {
   t.equal('Setup: tab order',
     ss.getSheets().map(function (s) { return s.getName(); }).slice(0, built.length),
     built.map(function (tab) { return tab.name; }));
+  const licence = findTab_(ss, 'licence');
+  const licenceText = licence.getRange(1, 2, licence.getMaxRows(), 1).getValues().map(function (r) { return String(r[0]); }).join('\n');
+  t.equal('Setup: the Licence tab is the last tab', ss.getSheets()[ss.getSheets().length - 1].getName(), 'Licence');
+  t.ok('Setup: the Licence tab holds the licence text and the pdf-lib notice',
+    licenceText.indexOf(LICENCE_TEXT[0]) !== -1 && licenceText.indexOf('Permission is hereby granted') !== -1 && licenceText.indexOf('pdf-lib 1.17.1') !== -1 &&
+    licenceText.indexOf(LICENCE_THIRD_PARTY[0].text[0]) !== -1);
+  t.ok('Setup: the Licence tab is protected with a warning', licence.getProtections(SpreadsheetApp.ProtectionType.SHEET).some(function (p) {
+    return p.getDescription() === PROTECTION_PREFIX + 'licence' && p.isWarningOnly();
+  }));
   t.ok('Setup: empty Sheet1 removed', !ss.getSheets().some(function (s) { return /^(Sheet|Tabelle|Feuille)1$/.test(s.getName()); }));
 
   Object.keys(TABLES).forEach(function (table) {

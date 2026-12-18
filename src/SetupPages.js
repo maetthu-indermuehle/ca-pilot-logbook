@@ -304,7 +304,24 @@ function buildCosts_(ss, sheets, fresh) {
  * belongs to the script and is protected with a warning, like the Dashboard.
  */
 function buildAbout_(sheets, fresh) {
-  const sheet = sheets.about;
+  buildTextTab_(sheets.about, aboutRows_(SCHEMA_VERSION), 'about', fresh);
+}
+
+/**
+ * Rewrites the Licence tab (the last tab): a short summary of what the licence
+ * allows, the licence text and the notices of the code that comes with the
+ * logbook. The text is in Licence.js.
+ */
+function buildLicence_(sheets, fresh) {
+  buildTextTab_(sheets.licence, licenceRows_(), 'licence', fresh);
+}
+
+/**
+ * Writes a tab of text rows in column B (see aboutRows_ for the kinds), with a
+ * red frame around the warning rows if there are any, and protects the tab
+ * with a warning. Used by the About and Licence tabs.
+ */
+function buildTextTab_(sheet, rows, protectionKey, fresh) {
   if (fresh) sizeFreshColumns_(sheet, 2);
   if (sheet.getMaxColumns() < 2) sheet.insertColumnsAfter(sheet.getMaxColumns(), 2 - sheet.getMaxColumns());
   removeOwnProtections_(sheet);
@@ -312,8 +329,9 @@ function buildAbout_(sheets, fresh) {
   sheet.clear();
   sheet.setHiddenGridlines(true);
   sheet.setFrozenRows(0);
+  const needed = rows.length + 3;
+  if (sheet.getMaxRows() < needed) sheet.insertRowsAfter(sheet.getMaxRows(), needed - sheet.getMaxRows());
 
-  const rows = aboutRows_(SCHEMA_VERSION);
   const width = 780;
   const red = '#b3261e';
   const boxFill = '#fdecea';
@@ -348,13 +366,15 @@ function buildAbout_(sheets, fresh) {
     sheet.setRowHeight(row, r.kind === 'versionInfo' ? 5 * 18 + 10 : heightOf(r.text, size));
   });
   // The red frame around the disclaimer.
-  sheet.getRange(boxFirst, 2, boxLast - boxFirst + 1, 1)
-    .setBorder(true, true, true, true, false, false, red, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  if (boxFirst) {
+    sheet.getRange(boxFirst, 2, boxLast - boxFirst + 1, 1)
+      .setBorder(true, true, true, true, false, false, red, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  }
 
   sheet.setColumnWidth(1, 24);
   sheet.setColumnWidth(2, width);
   // The whole sheet, like the Dashboard: the tab shows a lock and editing needs a confirmation.
-  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + 'about');
+  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + protectionKey);
 }
 
 // ---------------------------------------------------------------------------

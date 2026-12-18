@@ -100,6 +100,7 @@ function runSetup_(ss, options) {
   step('summary', function () { buildSummary_(sheets, fresh.summary, ref); });
   step('costs', function () { buildCosts_(ss, sheets, fresh.costs); });
   step('about', function () { buildAbout_(sheets, fresh.about); });
+  step('licence', function () { buildLicence_(sheets, fresh.licence); });
   step('charts', function () { buildCharts_(ss, sheets, fresh.charts); });
   step('dashboard', function () { buildDashboard_(sheets, fresh.dashboard, ref); });
 

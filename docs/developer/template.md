@@ -32,7 +32,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 
 ### Blank checklist
 
-- The tabs are all there, in the order of `TABS` in `src/Schema.js`, and **About** is the first one.
+- The tabs are all there, in the order of `TABS` in `src/Schema.js`, **About** is the first one and **Licence** the last.
 - **Flights**, **Costs**, **Expenses**, **Certifications**, **Pilot**, **Checkouts**: no entries.
 - **Aircraft**, **Operators**, **Airports**, **Aircraft Types**: nothing but what the setup itself puts there (the lists of types and airports that ship with the script).
 - **Settings**: only the defaults. No name, no home airport.
