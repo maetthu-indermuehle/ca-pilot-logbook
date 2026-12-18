@@ -16,6 +16,7 @@ What the logbook can do in this version:
 - The PDF printout of the flight pages and the records pages.
 - Backup and restore: export a ZIP of CSV files, automatic backups, restore into an empty logbook.
 - A self-test and a purge for a fresh start.
-- A blank template sheet to copy.
+- A blank template sheet to copy, which is updated in place for every release.
+- A release version and a structure version, both shown on the About tab with the time of the last setup run. The version is also written into every backup.
 
 Backups from earlier versions restore into this one.

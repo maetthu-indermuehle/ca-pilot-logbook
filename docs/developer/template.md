@@ -9,7 +9,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **The template is generated, never edited by hand.** Make a new empty spreadsheet, push `src/` to it with clasp, and run **Logbook > Set up / upgrade sheet**. That is what "sheet as code" means for the template too. The result is a pure product of this repository at one commit.
 - **Never turn a real logbook into a template**, not even after deleting the rows. Copies carry version history, and the owner's own sheets hold personal data.
 - **Nothing personal inside.** The template has no flights, no pilot details, no certifications, no costs, no scans or links.
-- **The script is the repository's `src/`**, unchanged, at the commit named in the release notes below.
+- **The script is the repository's `src/`**, unchanged, at the tag named in the releases table below.
 - **Owned by the project account, not a person.** The template belongs to the project's own Google account, so no personal address shows in the sheet, its sharing or its locks. Make new versions there. Never share the template with a personal account as editor: the locks list their editors, and a copy would carry that over.
 - **View access, copy only.** The sharing link is "Anyone with the link can view". Nobody can edit the template, and everybody can copy it.
 
@@ -39,16 +39,25 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **Extensions > Apps Script**: the same files as `src/`, and no `.clasp.json` or other personal file.
 - No file in the sheet's Drive folder was added by the setup (no backup copies). The setup only makes a backup when Flights has entries.
 
-## Releasing a new version
+## Releasing a new version (in place)
 
-A pilot's copy never changes by itself, and the script in it cannot be updated from outside. So a new version is a **new template sheet** (a new link), made with the steps above, and the old one stays available until you take it down.
+A pilot's copy never changes by itself, and the script in it cannot be updated from outside. The template, though, is **updated in place**: the same sheet and the same link get every new release, so the link in the README, the quick start and the manual never changes. Copies that are already made are not affected. How a pilot with a copy moves to a newer version: manual section 2.4.
 
-- Each template has a version note. Keep the list here: the template name, the date, the repository commit, the structure version (`SCHEMA_VERSION`).
-- The user manual (section 2.1) explains how a pilot with a copy moves to a newer version: copy the changed script files by hand, or make a copy of the new template and paste the entries over (manual section "Updating your copy").
-- Release a new template when the structure version changes in a way pilots should have, not for every commit. A pilot who is a version behind keeps a working logbook; the setup only upgrades the structure.
+The full release procedure (version, changelog, tag, GitHub release, and the template update) is in the [developer guide, section 9.1](README.md#91-releasing). The template part is:
+
+1. Sign in with the project's Google account in clasp (`clasp login`) and push: `clasp push --force --project .clasp-template.json`.
+2. Open the template, reload, run **Logbook > Set up / upgrade sheet**. The setup is the only thing that changes the sheet's structure, and it rebuilds the About tab with the new version.
+3. Check the **blank checklist** above again, and that the **About** tab shows the new release version and "The script and the setup match."
+4. Check the sharing is still "Anyone with the link can view", and that no other account was added.
+5. Make a copy from the link as a normal user and check that it works (the quick start's first steps).
+6. Add a row to the table below, then `clasp login` with your own account again.
+
+Release a new template version for every release, also for fixes: the template has to be the newest working logbook. A pilot who is a version behind keeps a working logbook; the setup only upgrades the structure.
 
 ## Releases
 
-| Template | Date | Commit | Structure version | Link |
+The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy).
+
+| Release | Date | Tag | Structure version | Notes |
 |---|---|---|---|---|
-| Canadian Pilot Logbook template v1 | 2026-12-18 | `ffc1638` (`src/` unchanged since) | 19 | [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) |
+| 0.9.0 | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |

@@ -159,6 +159,27 @@ Print.js saves the bytes in the "Logbook printouts" folder and shows the dialog
 5. Update the docs in the same change (section 11). Commit.
 6. Only after that, push to the live sheet: `clasp push --project .clasp-live.json`, and run the setup there.
 
+### 9.1 Releasing
+
+A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js`), separate from the structure version (`SCHEMA_VERSION`, bumped only when the structure changes). MINOR is for new features, PATCH for fixes, MAJOR for a change that older backups or copies can't follow (see the rule on old backups, section 13). `0.x` releases are test releases until the release process has been tried.
+
+1. On a branch: set `LOGBOOK_VERSION` and `LOGBOOK_RELEASE_DATE`, and bump `SCHEMA_VERSION` only if the structure changed (with its migration).
+2. Add the new section at the top of `CHANGELOG.md`: `## X.Y.Z (YYYY-MM-DD)`, the structure version, what is new and changed, and a line saying older backups restore (or, for a MAJOR, what to do first). The tests check that version, date and structure version agree.
+3. For a new MAJOR.MINOR, make the sample backup: `node scripts/make-backup-fixture.js`, and commit the files under `tests/fixtures/backups/`.
+4. `node --test`, `clasp push` to the test sheet, run the self-test **Everything**.
+5. Open a pull request, wait for the checks, merge.
+6. On `main`: tag and release. For a test release add `--prerelease`.
+
+   ```sh
+   git checkout main && git pull
+   git tag -a vX.Y.Z -m "Release X.Y.Z" && git push origin vX.Y.Z
+   gh release create vX.Y.Z --title "X.Y.Z" --notes-file <the changelog section> [--prerelease]
+   ```
+7. Update the template in place and add a row to its releases table ([template.md](template.md)).
+8. Close or update the issues the release finishes.
+
+Automating steps 6 and 7 with a GitHub Action is issue #20.
+
 **Never edit the structure of a sheet by hand.** Change the schema and run the setup. Reading data from a sheet is fine.
 
 ## 10. Tests
