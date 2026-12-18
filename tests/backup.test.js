@@ -1,0 +1,235 @@
+// The pure part of backup and restore (src/Backup.js). Run with: node --test
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadAppsScript } = require('./load');
+
+const get = loadAppsScript();
+const plain = (x) => JSON.parse(JSON.stringify(x));
+const csvStringify = get('csvStringify_');
+const csvParse = (t) => plain(get('csvParse_')(t));
+const encodeCell = get('encodeCell_');
+const decodeCell = get('decodeCell_');
+const BOM = '﻿';
+
+test('csv: a round trip keeps commas, quotes, line breaks, accents and empty cells', () => {
+  const rows = [
+    ['id', 'remarks', 'note'],
+    ['1', 'Circuits, 5 landings', ''],
+    ['2', 'He said "go around"', 'two\nlines'],
+    ['3', 'Zürich – Genève', 'line one\r\nline two'],
+    ['', '', ''],
+    ['5', ' leading and trailing ', ','],
+  ];
+  assert.deepStrictEqual(csvParse(csvStringify(rows)), rows);
+});
+
+test('csv: the output follows RFC 4180 (CRLF lines, quotes only where needed)', () => {
+  assert.strictEqual(csvStringify([['a', 'b c'], ['x,y', 'say "hi"']]), 'a,b c\r\n"x,y","say ""hi"""\r\n');
+});
+
+test('csv: a byte order mark, LF-only lines and a missing final line break are accepted', () => {
+  assert.deepStrictEqual(csvParse(BOM + 'a,b\n1,2'), [['a', 'b'], ['1', '2']]);
+  assert.deepStrictEqual(csvParse('a,b\r1,2\r'), [['a', 'b'], ['1', '2']]);
+});
+
+test('csv: blank lines are skipped, but a row of empty cells is kept', () => {
+  assert.deepStrictEqual(csvParse('a,b\n\n,\n'), [['a', 'b'], ['', '']]);
+  assert.deepStrictEqual(csvParse(''), []);
+});
+
+test('csv: a quote that never closes is an error with a plain message', () => {
+  assert.throws(() => get('csvParse_')('a,"b\n1,2'), /never closed/);
+});
+
+test('cells: numbers, text, empty and booleans are written to read back the same', () => {
+  assert.strictEqual(encodeCell(1.5), '1.5');
+  assert.strictEqual(encodeCell(0.1 + 0.2), '0.30000000000000004');
+  assert.strictEqual(Number(encodeCell(0.1 + 0.2)), 0.1 + 0.2);
+  assert.strictEqual(encodeCell(1.3552), '1.3552');
+  assert.strictEqual(encodeCell(''), '');
+  assert.strictEqual(encodeCell(null), '');
+  assert.strictEqual(encodeCell(undefined), '');
+  assert.strictEqual(encodeCell(NaN), '');
+  assert.strictEqual(encodeCell('C-GAAA'), 'C-GAAA');
+  assert.strictEqual(encodeCell(true), 'TRUE');
+  assert.strictEqual(encodeCell(0), '0');
+});
+
+test('cells: a date reads back as a day number, and only a real date is accepted', () => {
+  const day = get('daySerial_')(2026, 3, 1);
+  assert.strictEqual(decodeCell('2026-03-01', 'date'), day);
+  assert.strictEqual(get('dayText_')(decodeCell('2024-02-29', 'date')), '2024-02-29');
+  assert.throws(() => decodeCell('2026-02-30', 'date'), /not a real date/);
+  assert.throws(() => decodeCell('01/03/2026', 'date'), /YYYY-MM-DD/);
+  assert.strictEqual(decodeCell('', 'date'), '');
+});
+
+test('cells: number columns read back as numbers, text columns stay text, ids are numbers when they look like one', () => {
+  assert.strictEqual(decodeCell('1.5', 'hours'), 1.5);
+  assert.strictEqual(decodeCell('3', 'count'), 3);
+  assert.strictEqual(decodeCell('1.3552', 'rate'), 1.3552);
+  assert.strictEqual(decodeCell('', 'money'), '');
+  assert.throws(() => decodeCell('abc', 'hours'), /not a number/);
+  assert.strictEqual(decodeCell('007', 'text'), '007');
+  assert.strictEqual(decodeCell('C-GAAA', 'text'), 'C-GAAA');
+  assert.strictEqual(decodeCell('Wet', 'list'), 'Wet');
+  assert.strictEqual(decodeCell('12', 'id'), 12);
+  assert.strictEqual(decodeCell('X1', 'id'), 'X1');
+  assert.strictEqual(decodeCell('CAD', 'script'), 'CAD');
+});
+
+test('cells: every value of every entry column survives a write and a read', () => {
+  const cases = { date: '2026-12-01', count: '4', hours: '1.2', money: '99.5', number: '2', rate: '0.7345', days: '60', text: 'Remark, with "quotes"', list: 'Wet', id: '17', script: 'CAD', multiline: 'a\nb' };
+  const TABLES = get('TABLES');
+  for (const [table] of Object.entries(TABLES)) {
+    for (const c of get('backupColumns_')(table)) {
+      assert.ok(c.type in cases, `${table}.${c.key} has the type ${c.type}, which the test doesn't know`);
+      const value = decodeCell(cases[c.type], c.type);
+      const text = encodeCell(c.type === 'date' ? get('dayText_')(value) : value);
+      assert.strictEqual(text, cases[c.type], `${table}.${c.key}`);
+    }
+  }
+});
+
+test('files: one per table, named like the table, plus the Pilot and settings files, info first', () => {
+  const names = [...get('backupFileNames_')()];
+  assert.strictEqual(names[0], 'backup-info.csv');
+  for (const f of ['flights.csv', 'aircraft.csv', 'aircraft-types.csv', 'airports.csv', 'operators.csv', 'checkouts.csv', 'expenses.csv', 'certifications.csv',
+    'pilot.csv', 'pilot-addresses.csv', 'pilot-logbooks.csv', 'settings.csv', 'print-settings.csv', 'costs-inputs.csv', 'summary-previous.csv', 'script-memory.csv']) {
+    assert.ok(names.includes(f), f);
+  }
+  assert.strictEqual(new Set(names).size, names.length);
+  assert.strictEqual(names.length, Object.keys(get('TABLES')).length + 1 + 2 + 6);
+});
+
+test('files: every table is in the backup, with the entry columns and no calculated column', () => {
+  for (const t of get('backupTables_')()) {
+    const keys = [...get('backupColumns_')(t.key)].map((c) => c.key);
+    const purge = [...get('entryColumnKeys_')(t.key)];
+    assert.deepStrictEqual(keys, purge, `${t.key}: the backup and the purge must agree on what is an entry`);
+  }
+});
+
+test('files: a file starts with the byte order mark, the header keys and then the rows', () => {
+  const text = get('backupFileText_')(['id', 'remarks', 'hours'], [[1, 'Circuits, 5', 1.2], [2, '', '']]);
+  assert.strictEqual(text.charAt(0), BOM);
+  assert.deepStrictEqual(csvParse(text), [['id', 'remarks', 'hours'], ['1', 'Circuits, 5', '1.2'], ['2', '', '']]);
+});
+
+test('files: rows without any entry are left out', () => {
+  const rows = get('nonEmptyRows_')([[1, 'a'], ['', ''], [null, undefined], [0, '']]);
+  assert.deepStrictEqual(plain(rows), [[1, 'a'], [0, '']]);
+});
+
+const info = (over) => get('backupInfoText_')(Object.assign({ schemaVersion: get('SCHEMA_VERSION'), created: '2026-12-18 10:30', spreadsheetName: 'My logbook', counts: { 'flights.csv': 2 } }, over));
+const flightsFile = () => get('backupFileText_')(['id', 'date'], [[1, '2026-03-01'], [2, '2026-03-02']]);
+
+test('info: the file reads back what was written', () => {
+  const parsed = plain(get('backupInfoParse_')(info()));
+  assert.strictEqual(parsed.formatVersion, 1);
+  assert.strictEqual(parsed.structureVersion, get('SCHEMA_VERSION'));
+  assert.strictEqual(parsed.created, '2026-12-18 10:30');
+  assert.strictEqual(parsed.spreadsheet, 'My logbook');
+  assert.deepStrictEqual(parsed.counts, { 'flights.csv': 2 });
+});
+
+test('check: a good backup has no errors', () => {
+  const r = get('checkBackup_')({ 'backup-info.csv': info(), 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.deepStrictEqual(plain(r.errors), []);
+  assert.ok(r.warnings.some((w) => /no aircraft\.csv/.test(w)), 'a missing file is a warning, not an error');
+});
+
+test('check: a zip without the info file is not a logbook backup', () => {
+  const r = get('checkBackup_')({ 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.match(r.errors[0], /not a logbook backup/);
+});
+
+test('check: a newer structure version is refused with the way out', () => {
+  const r = get('checkBackup_')({ 'backup-info.csv': info({ schemaVersion: get('SCHEMA_VERSION') + 1 }), 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /newer logbook/.test(e) && /Update the script/.test(e)));
+});
+
+test('check: an older structure version is allowed and the pilot is told', () => {
+  const r = get('checkBackup_')({ 'backup-info.csv': info({ schemaVersion: 12 }), 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.deepStrictEqual(plain(r.errors), []);
+  assert.ok(r.warnings.some((w) => /older version/.test(w)));
+});
+
+test('check: an unknown format version is refused', () => {
+  const text = info().replace('formatVersion,1', 'formatVersion,2');
+  const r = get('checkBackup_')({ 'backup-info.csv': text, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /format version 2/.test(e)));
+});
+
+test('check: a file with a different number of rows than the info says is refused', () => {
+  const short = get('backupFileText_')(['id', 'date'], [[1, '2026-03-01']]);
+  const r = get('checkBackup_')({ 'backup-info.csv': info(), 'flights.csv': short }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /flights\.csv has 1 rows, but the backup says 2/.test(e)));
+});
+
+test('check: a damaged file is named', () => {
+  const r = get('checkBackup_')({ 'backup-info.csv': info(), 'flights.csv': 'id,date\n1,"2026' }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /flights\.csv is damaged/.test(e)));
+});
+
+const flightColumns = () => [{ key: 'id', type: 'id' }, { key: 'date', type: 'date' }, { key: 'registration', type: 'text' }, { key: 'dayLandings', type: 'count' }];
+
+test('table: columns are found by key, in any order, with unknown and missing keys listed', () => {
+  const text = BOM + 'registration,id,futureColumn,date\r\nC-GAAA,1,x,2026-03-01\r\n,2,,2026-03-02\r\n';
+  const t = plain(get('backupTableParse_')(text, flightColumns()));
+  assert.deepStrictEqual(t.keys, ['id', 'date', 'registration', 'dayLandings']);
+  assert.deepStrictEqual(t.rows, [[1, get('daySerial_')(2026, 3, 1), 'C-GAAA', ''], [2, get('daySerial_')(2026, 3, 2), '', '']]);
+  assert.deepStrictEqual(t.unknown, ['futureColumn']);
+  assert.deepStrictEqual(t.missing, ['dayLandings']);
+});
+
+test('table: a bad value names the row and the column', () => {
+  const text = 'id,date\r\n1,2026-03-01\r\n2,tomorrow\r\n';
+  assert.throws(() => get('backupTableParse_')(text, flightColumns()), /Row 3, column "date": "tomorrow" is not a date/);
+});
+
+test('table: a short row and a file with only a header are fine', () => {
+  const t = plain(get('backupTableParse_')('id,date,registration\r\n5\r\n', flightColumns()));
+  assert.deepStrictEqual(t.rows, [[5, '', '', '']]);
+  assert.deepStrictEqual(plain(get('backupTableParse_')('id,date\r\n', flightColumns()).rows), []);
+});
+
+test('restore: only into an empty logbook, and the message says what is in the way and what to do', () => {
+  const blocker = get('restoreBlocker_');
+  assert.strictEqual(blocker({ flights: 0, aircraft: 0, pilot: 0 }), '');
+  assert.strictEqual(blocker({}), '');
+  const message = blocker({ flights: 12, aircraft: 0, pilot: 3 });
+  assert.match(message, /flights, pilot/);
+  assert.match(message, /empty logbook/);
+  assert.match(message, /Purge/);
+});
+
+test('names: manual and automatic backups have their own file names', () => {
+  const parts = { year: 2026, month: 3, day: 7, hour: 9, minute: 5 };
+  assert.strictEqual(get('backupFileName_')(false, parts), 'Logbook backup 2026-03-07 0905.zip');
+  assert.strictEqual(get('backupFileName_')(true, parts), 'Logbook automatic backup 2026-03-07 0905.zip');
+});
+
+test('retention: only the oldest automatic backups beyond the limit are deleted', () => {
+  const del = (names, keep) => [...get('automaticBackupsToDelete_')(names, keep)];
+  const auto = (n) => `Logbook automatic backup 2026-01-${String(n).padStart(2, '0')} 0300.zip`;
+  const names = [1, 2, 3, 4, 5].map(auto);
+  assert.deepStrictEqual(del(names, 3), [auto(2), auto(1)]);
+  assert.deepStrictEqual(del(names, 5), []);
+  assert.deepStrictEqual(del(names, 10), []);
+  assert.deepStrictEqual(del([...names].reverse(), 3), [auto(2), auto(1)], 'the order of the list does not matter');
+});
+
+test('retention: manual backups, setup copies and other files are never deleted', () => {
+  const others = ['Logbook backup 2025-01-01 0300.zip', 'My logbook backup 2025-01-01 0300', 'notes.txt', 'Logbook automatic backup 2026-01-01.zip', 'Logbook automatic backup 2026-01-01 0300.zip.bak'];
+  const names = others.concat(['Logbook automatic backup 2026-02-01 0300.zip', 'Logbook automatic backup 2026-03-01 0300.zip']);
+  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(names, 1)], ['Logbook automatic backup 2026-02-01 0300.zip']);
+  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(others, 0)], []);
+  assert.strictEqual(get('BACKUP_KEEP_AUTOMATIC'), 10);
+});
+
+test('backup.js defines functions and constants only (nothing runs at load time)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'Backup.js'), 'utf8');
+  const code = src.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => /^\S/.test(l) && !/^(function|const|\}|\/\/)/.test(l));
+  assert.deepStrictEqual(code, []);
+});
