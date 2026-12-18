@@ -77,3 +77,32 @@ test('About: the versionInfo row shows the current versions, and the sheet formu
   assert.match(row.text, new RegExp('Release version ' + get('LOGBOOK_VERSION').replace(/\./g, '\\.')));
   assert.match(row.text, /The script and the setup match\./);
 });
+
+test('About: a section explains Google\'s warning, before "How to start"', () => {
+  const list = rows();
+  const heading = list.findIndex((r) => r.kind === 'heading' && /Google's warning/.test(r.text));
+  const start = list.findIndex((r) => r.kind === 'heading' && r.text === 'How to start');
+  assert.ok(heading > 0 && heading < start, 'the warning section comes before "How to start"');
+  const block = list.slice(heading, start).map((r) => r.text).join('\n');
+  assert.match(block, /hasn't verified this app/);
+  assert.match(block, /Advanced/);
+  assert.match(block, /Allow/);
+  assert.match(block, /open source/);
+  assert.match(block, /build the logbook yourself/);
+  assert.match(block, /sends nothing to anyone outside your Google account/);
+  assert.ok(list.slice(heading, start).some((r) => r.kind === 'link' && /github\.com\/.*\/docs\/developer\/README\.md$/.test(r.url)), 'link to the developer guide');
+});
+
+test('About: steps are numbered from 1 again after each heading', () => {
+  const list = rows();
+  const numbers = plain(get('aboutStepNumbers_')(list));
+  const steps = list.map((r, i) => (r.kind === 'step' ? numbers[i] : -1)).filter((n) => n >= 0);
+  assert.deepStrictEqual(steps, [1, 2, 3, 1, 2, 3, 4, 5]);
+  list.forEach((r, i) => { if (r.kind !== 'step') assert.strictEqual(numbers[i], 0); });
+});
+
+test('About: the version block links to the changelog', () => {
+  const link = rows().find((r) => r.kind === 'link' && /changelog/i.test(r.text));
+  assert.ok(link);
+  assert.match(link.url, /\/blob\/main\/CHANGELOG\.md$/);
+});

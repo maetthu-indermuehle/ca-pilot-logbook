@@ -7,7 +7,7 @@
 ## 1. Install
 
 1. **Open the [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) and click Make a copy.** The copy is yours, and it already has the script. (No template? Create a new Google Sheet and add the script files from the `src/` folder of this repository: manual, [section 2.1](manual.md#21-get-the-sheet).)
-2. Open your copy. Click **Logbook > Set up / upgrade sheet** and allow the script when Google asks. Wait for the popup.
+2. Open your copy. Click **Logbook > Set up / upgrade sheet** and allow the script when Google asks. Google may say it "hasn't verified this app": that is expected, see the **About** tab (Advanced, Go to the logbook, Allow). Wait for the popup.
 3. **File > Settings:** check that the time zone is where you live.
 
 ## 2. Tell the logbook about you

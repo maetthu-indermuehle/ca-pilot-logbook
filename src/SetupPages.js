@@ -321,6 +321,7 @@ function buildAbout_(sheets, fresh) {
   const heightOf = function (text, size) { return Math.max(24, Math.ceil(text.length / (size >= 12 ? 95 : 110)) * (size + 7) + 10); };
   let boxFirst = 0;
   let boxLast = 0;
+  const stepNumbers = aboutStepNumbers_(rows);
   rows.forEach(function (r, i) {
     const row = i + 2; // one empty row on top
     const cell = sheet.getRange(row, 2);
@@ -335,7 +336,7 @@ function buildAbout_(sheets, fresh) {
     if (r.kind === 'title') { size = 22; cell.setFontSize(size).setFontWeight('bold'); }
     else if (r.kind === 'subtitle') { cell.setFontColor('#555555'); }
     else if (r.kind === 'heading') { size = 13; cell.setFontSize(size).setFontWeight('bold').setBackground(HEADER_COLORS.blue); }
-    else if (r.kind === 'step') { cell.setValue((rows.slice(0, i).filter(function (x) { return x.kind === 'step'; }).length + 1) + '. ' + r.text); }
+    else if (r.kind === 'step') { cell.setValue(stepNumbers[i] + '. ' + r.text); }
     else if (r.kind === 'link') { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(r.text).setLinkUrl(r.url).build()); }
     else if (r.kind.indexOf('warning') === 0) {
       if (!boxFirst) boxFirst = row;

@@ -14,9 +14,17 @@ It is meant to replace a paper logbook: one row per flight, the time entered onc
 - **PDF printout** in the layout of a paper logbook: a left and a right page per logbook page, a title page, page totals, forwarded and to date, for a duplex printer or by hand, with a flip test to find your printer's settings.
 - **Sheet as code:** the whole structure is built by a setup script from this repository. Running it again upgrades a logbook without touching its data, and saves a backup first.
 
+## Get the logbook
+
+Open the [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) and click **Make a copy**. The copy is yours and already has the script, so there is nothing to install or paste. Then follow the [quick start](docs/user/quick-start.md).
+
+The first time you run it, Google warns that it "hasn't verified this app". That is expected: Google shows it for every script that has not been through its app review. Click **Advanced**, then **Go to (the logbook's name)**, read the list and click **Allow**. The script edits your spreadsheet and creates backup and printout files in your Drive, and sends nothing outside your Google account. The About tab of the sheet explains it too.
+
+Every script of the logbook is in this repository, so you can read it before you allow it, and compare it with the copy in your sheet (**Extensions > Apps Script**). If you want to control the scripts yourself, build the logbook from the repository instead of copying the template: see the [developer guide](docs/developer/README.md) and [clasp setup](docs/developer/clasp-setup.md).
+
 ## Status
 
-Usable and in daily testing by its author. A [blank template sheet](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) is available: open it and click Make a copy. Built: all tabs, the typing script, the Dashboard, Summary, Costs and Charts tabs, the PDF printout of the flight pages and the records pages, a self-test and a purge for a fresh start. Planned: rules for helicopters and other categories, progress for more ratings. Open work is tracked in the [issues](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues).
+Usable and in daily testing by its author. Built: all tabs, the typing script, the Dashboard, Summary, Costs and Charts tabs, the PDF printout of the flight pages and the records pages, a self-test and a purge for a fresh start. Planned: rules for helicopters and other categories, progress for more ratings. Open work is tracked in the [issues](https://github.com/maetthu-indermuehle/ca-pilot-logbook/issues).
 
 ## Important
 

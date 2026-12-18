@@ -60,7 +60,9 @@ There are three ways. Pick the first one that is available to you.
 ### 2.2 First run
 
 1. Reload the spreadsheet. A **Logbook** menu appears next to Help after a few seconds.
-2. Click **Logbook > Set up / upgrade sheet**. Google asks you to authorise the script the first time. The script is yours, so Google may warn that it "hasn't verified this app". Choose **Advanced**, then **Go to (your project name)**, and allow it. The script needs to edit this spreadsheet, create backup copies in your Drive and show messages.
+2. Click **Logbook > Set up / upgrade sheet**. Google asks you to authorise the script the first time, and may say that it "hasn't verified this app". That is expected: Google shows it for every script that has not been through its app review, including the one in your copy. Choose **Advanced**, then **Go to (the logbook's name)**, read the list and click **Allow**.
+
+   What the script does with that access: it edits this spreadsheet, creates files in your Drive next to it (backup copies, backup ZIPs and PDF printouts, in folders called "Logbook backups" and "Logbook printouts"), runs on a schedule only if you turn on automatic backups, and shows dialogs. It sends nothing outside your Google account. Google words the Drive and Sheets permissions broadly ("all your spreadsheets", "all your Drive files"), because a script cannot ask for less. Every script is open source in the [GitHub project](https://github.com/maetthu-indermuehle/ca-pilot-logbook), so you can read it before you allow it and compare it with the copy in your sheet (**Extensions > Apps Script**). The **About** tab says the same.
 3. Wait a minute or two. The setup builds all tabs and shows a popup with what it did.
 4. Check the spreadsheet's time zone under **File > Settings**. Dates are read in that time zone, so set it to where you live.
 
