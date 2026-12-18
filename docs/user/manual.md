@@ -482,17 +482,37 @@ Your logbook is a legal record. Keep more than one copy.
 
 - **Before every setup run** on a sheet with flights, the setup saves a copy of the whole spreadsheet, named "*name* backup YYYY-MM-DD HHMM", in a folder **Logbook backups** next to the spreadsheet in Drive. If it can't write there, it uses "Logbook backups" in My Drive, and the popup says so.
 - **Before a purge** (Logbook > Developer > Purge all entries) it does the same.
-- Copies are never deleted by the script. Clean up old ones in Drive now and then.
+- Copies made by the setup and by a purge are never deleted by the script. Clean up old ones in Drive now and then.
 
 **What Google does:** **File > Version history > See version history** keeps earlier versions of the spreadsheet. You can name a version (for example "after checkride") and restore any version. This is the fastest way to undo a mistake.
 
+### Backup files (export and restore)
+
+**Logbook > Backup > Export backup now** saves one ZIP in the **Logbook backups** folder, named "Logbook backup YYYY-MM-DD HHMM.zip". The dialog shows how many rows each tab has and gives you a **Download** link, so you can keep a copy outside Google.
+
+The ZIP holds one plain CSV file per tab (flights, aircraft, aircraft types, airports, operators, checkouts, expenses, certifications), the Pilot tab, your Settings, Print Settings, Costs inputs, the previous totals of the Summary tab, and `backup-info.csv` (version, date, row count per file). Calculated columns are not saved, because they are recomputed. Dates are written as YYYY-MM-DD. The CSV files open in Excel and any text editor, so your data stays readable without this logbook.
+
+**The backup holds your personal details and your flights in plain text. Keep it somewhere private.**
+
+**Logbook > Backup > Automatic backups...** lets you choose Off, Weekly (Mondays) or Monthly (the 1st). The logbook then saves a "Logbook automatic backup ..." ZIP around 3 a.m. and keeps the newest 10; older ones go to the Drive bin. Backups you make by hand are never deleted. The first time, Google asks for one more permission (to run when you are not there). A copy of the spreadsheet does not copy the schedule: turn it on again in the copy.
+
+**Restoring from a backup file:**
+
+1. Start with an **empty** logbook: a new copy of the template, or your own logbook after **Logbook > Developer > Purge all entries...** (the purge saves a backup copy first). A restore into a logbook that already has entries is refused. There is no merging or overwriting.
+2. Run **Logbook > Backup > Restore from backup...**, choose the ZIP (download it from Drive first if it is not on your computer) and click **Restore**. It takes a few minutes. Keep the window open.
+3. The logbook checks the whole file before it writes anything. If something is wrong, it says what, and nothing is changed.
+4. Your Settings, Print Settings and Costs inputs are replaced by the values in the backup. At the end the setup runs, which also brings an older backup up to date. Columns that did not exist when the backup was made stay empty. Columns this version does not know are skipped and listed.
+
+A restore from a backup made with a **newer** logbook version is refused: update the script first.
+
 **What you should do:**
 
-1. **Make a copy now and then**, for example once a month and before a big change: **File > Make a copy**. A copy keeps its script, so it works like the original.
-2. **Keep an offline copy:** **File > Download > Microsoft Excel (.xlsx)** saves your data outside Google. The formulas of the logbook's own functions (Dashboard, Costs) don't work in Excel, but all your flights and records are there.
-3. **Keep your scans** (certifications, receipts) in a Drive folder next to the logbook, and include them in your own backup.
+1. **Turn on automatic backups**, and now and then **download** one to a place outside Google.
+2. **Make a copy now and then**, for example before a big change: **File > Make a copy**. A copy keeps its script, so it works like the original.
+3. **Keep an offline copy:** **File > Download > Microsoft Excel (.xlsx)** saves your data outside Google. The formulas of the logbook's own functions (Dashboard, Costs) don't work in Excel, but all your flights and records are there.
+4. **Keep your scans** (certifications, receipts) in a Drive folder next to the logbook, and include them in your own backup. They are not part of the backup ZIP.
 
-**Restoring:** open a backup copy and check it. Then either keep working in the copy (rename it and delete or rename the broken one), or use Version history in the original. After restoring, run **Logbook > Set up / upgrade sheet** once.
+**Undoing a mistake:** open a backup copy and check it, then either keep working in the copy (rename it and delete or rename the broken one), or use Version history in the original. After going back to an earlier version, run **Logbook > Set up / upgrade sheet** once.
 
 ## 18. Printing
 
