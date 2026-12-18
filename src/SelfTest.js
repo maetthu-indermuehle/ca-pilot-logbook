@@ -1127,6 +1127,8 @@ function selfTestBackup_(env, t) {
   const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true, before); });
   t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
   t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
+  const madeWith = backupInfoParse_(backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()))[BACKUP_INFO_FILE]);
+  t.equal('Backup: the info names the release and the structure version', [madeWith.logbookVersion, madeWith.structureVersion], [LOGBOOK_VERSION, SCHEMA_VERSION]);
   const files = backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()));
   t.equal('Backup: the ZIP holds every file', Object.keys(files).sort(), backupFileNames_().sort());
   const parsed = backupParse_(files, SCHEMA_VERSION);
