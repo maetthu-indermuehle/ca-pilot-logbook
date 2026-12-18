@@ -12,6 +12,8 @@ function onOpen() {
       .addItem('Print logbook', 'printLogbook')
       .addItem('Print records pages', 'printRecords')
       .addItem('Flip test', 'printFlipTest'))
+    .addSubMenu(SpreadsheetApp.getUi().createMenu('Backup')
+      .addItem('Export backup now', 'exportBackup'))
     .addSeparator()
     .addSubMenu(SpreadsheetApp.getUi().createMenu('Developer')
       .addItem('Run self-test', 'selfTest')

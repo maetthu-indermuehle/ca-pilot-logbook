@@ -267,6 +267,56 @@ function backupColumns_(tableKey) {
 }
 
 // ---------------------------------------------------------------------------
+// Assembling a backup
+// ---------------------------------------------------------------------------
+
+/**
+ * All the files of a backup, from what the sheet code has read. Tables and
+ * sections have only rows with an entry in them (rows where every cell is
+ * empty are dropped here). A part that is missing from `snapshot` is an empty
+ * file, so every backup has the same file list.
+ *
+ * @param {{
+ *   schemaVersion: number, created: string, spreadsheetName: string,
+ *   tables: Object<string, Array<Array<*>>>,
+ *   pilotSections: Object<string, Array<Array<*>>>,
+ *   keyValues: Object<string, Array<Array<*>>>
+ * }} snapshot `tables` has the cell values per table key, in the column order of
+ *     backupColumns_ (dates already as "YYYY-MM-DD" text). `pilotSections` has the
+ *     same per Pilot section key, in the column order of PILOT_SECTIONS.
+ *     `keyValues` has [key, value] rows per file name without .csv ('pilot', 'settings' ...).
+ * @return {{files: {name: string, text: string}[], counts: Object<string, number>}}
+ *     `counts` is the number of data rows per file name with .csv, as in the info file.
+ */
+function backupAssemble_(snapshot) {
+  const files = [];
+  const counts = {};
+  const add = function (name, header, rows) {
+    const kept = nonEmptyRows_(rows);
+    counts[name] = kept.length;
+    files.push({ name: name, text: backupFileText_(header, kept) });
+  };
+  backupTables_().forEach(function (t) {
+    add(t.file + '.csv', backupColumns_(t.key).map(function (c) { return c.key; }), (snapshot.tables || {})[t.key] || []);
+  });
+  Object.keys(BACKUP_PILOT_SECTION_FILES).forEach(function (file) {
+    const key = BACKUP_PILOT_SECTION_FILES[file];
+    const section = PILOT_SECTIONS.filter(function (x) { return x.key === key; })[0];
+    add(file + '.csv', section.columns.map(function (c) { return c.key; }), (snapshot.pilotSections || {})[key] || []);
+  });
+  BACKUP_KEY_VALUE_FILES.forEach(function (file) {
+    // Rows without a value are left out too: an empty setting is the same as no row.
+    const rows = ((snapshot.keyValues || {})[file] || []).filter(function (r) { return r[1] !== '' && r[1] !== null && r[1] !== undefined; });
+    add(file + '.csv', ['key', 'value'], rows);
+  });
+  files.unshift({
+    name: BACKUP_INFO_FILE,
+    text: backupInfoText_({ schemaVersion: snapshot.schemaVersion, created: snapshot.created, spreadsheetName: snapshot.spreadsheetName, counts: counts }),
+  });
+  return { files: files, counts: counts };
+}
+
+// ---------------------------------------------------------------------------
 // Checks before a restore
 // ---------------------------------------------------------------------------
 

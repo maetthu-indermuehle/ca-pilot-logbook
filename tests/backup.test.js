@@ -121,6 +121,52 @@ test('files: rows without any entry are left out', () => {
   assert.deepStrictEqual(plain(rows), [[1, 'a'], [0, '']]);
 });
 
+test('assemble: every backup has the same files, in the order of the file list, info first', () => {
+  const r = get('backupAssemble_')({ schemaVersion: 19, created: '2026-12-18 10:30', spreadsheetName: 'My logbook' });
+  assert.deepStrictEqual([...r.files].map((f) => f.name), [...get('backupFileNames_')()]);
+  for (const f of r.files) assert.strictEqual(f.text.charAt(0), BOM, f.name);
+});
+
+test('assemble: rows are counted, empty rows dropped, and the counts are in the info file', () => {
+  const cols = [...get('backupColumns_')('flights')];
+  const row = (id, date, reg) => cols.map((c) => (c.key === 'id' ? id : c.key === 'date' ? date : c.key === 'registration' ? reg : ''));
+  const r = get('backupAssemble_')({
+    schemaVersion: 19, created: '2026-12-18 10:30', spreadsheetName: 'My logbook',
+    tables: { flights: [row(1, '2026-03-01', 'C-GAAA'), row('', '', ''), row(2, '2026-03-02', 'C-GBBB')] },
+    keyValues: { settings: [['mainCurrency', 'CAD'], ['homeAirport', ''], ['defaultPilot', 'SELF']] },
+  });
+  assert.strictEqual(r.counts['flights.csv'], 2);
+  assert.strictEqual(r.counts['settings.csv'], 2);
+  assert.strictEqual(r.counts['aircraft.csv'], 0);
+  const files = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
+  assert.deepStrictEqual(csvParse(files['flights.csv']).map((x) => x.slice(0, 1)), [['id'], ['1'], ['2']]);
+  assert.deepStrictEqual(csvParse(files['settings.csv']), [['key', 'value'], ['mainCurrency', 'CAD'], ['defaultPilot', 'SELF']]);
+  const parsedInfo = plain(get('backupInfoParse_')(files['backup-info.csv']));
+  assert.strictEqual(parsedInfo.counts['flights.csv'], 2);
+  assert.strictEqual(parsedInfo.counts['aircraft.csv'], 0);
+  // The result passes its own checks.
+  const named = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
+  assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).errors), []);
+  assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).warnings), []);
+});
+
+test('assemble: written values read back to the same values (flights, with a date and a comma)', () => {
+  const cols = [...get('backupColumns_')('flights')];
+  const values = { id: 7, date: '2026-03-01', registration: 'C-GAAA', remarks: 'Circuits, "touch and go"', dayLandings: 5, seDayPic: 1.3 };
+  const r = get('backupAssemble_')({ schemaVersion: 19, created: 'x', spreadsheetName: 'x', tables: { flights: [cols.map((c) => (c.key in values ? values[c.key] : ''))] } });
+  const text = r.files.find((f) => f.name === 'flights.csv').text;
+  const back = get('backupTableParse_')(text, cols);
+  const row = Object.fromEntries(plain(back.keys).map((k, i) => [k, plain(back.rows[0])[i]]));
+  assert.strictEqual(row.id, 7);
+  assert.strictEqual(row.date, get('daySerial_')(2026, 3, 1));
+  assert.strictEqual(row.registration, 'C-GAAA');
+  assert.strictEqual(row.remarks, 'Circuits, "touch and go"');
+  assert.strictEqual(row.dayLandings, 5);
+  assert.strictEqual(row.seDayPic, 1.3);
+  assert.deepStrictEqual(plain(back.unknown), []);
+  assert.deepStrictEqual(plain(back.missing), []);
+});
+
 const info = (over) => get('backupInfoText_')(Object.assign({ schemaVersion: get('SCHEMA_VERSION'), created: '2026-12-18 10:30', spreadsheetName: 'My logbook', counts: { 'flights.csv': 2 } }, over));
 const flightsFile = () => get('backupFileText_')(['id', 'date'], [[1, '2026-03-01'], [2, '2026-03-02']]);
 
