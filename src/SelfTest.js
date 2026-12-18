@@ -1144,12 +1144,31 @@ function selfTestBackup_(env, t) {
   env.reset();
   const after = backupSnapshot_(ss);
   after.created = '';
-  t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, lines.join(' | '));
+  t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, selfTestBackupDiff_(before, after));
   t.equal('Backup: text that starts with "=" or "0" stays text',
     [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
   t.ok('Backup: the restore lists the flights', lines.some(function (l) { return l.indexOf('Flights: ' + flightRows + ' rows restored') === 0; }), lines.join(' | '));
   env.recalc();
   t.ok('Backup: the restored logbook counts again', env.sheet('summary').getRange(2, 2).getValue() > 0);
+}
+
+/** The first few places where two backup snapshots differ, as text for the report. */
+function selfTestBackupDiff_(a, b) {
+  const out = [];
+  const compare = function (label, x, y) {
+    const jx = JSON.stringify(x);
+    const jy = JSON.stringify(y);
+    if (jx === jy) return;
+    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length) {
+      for (let i = 0; i < x.length && out.length < 6; i++) compare(label + ' [' + i + ']', x[i], y[i]);
+    } else {
+      out.push(label + ': before ' + jx.slice(0, 120) + ', after ' + jy.slice(0, 120));
+    }
+  };
+  ['tables', 'pilotSections', 'keyValues'].forEach(function (group) {
+    Object.keys(a[group]).forEach(function (k) { if (out.length < 6) compare(group + '.' + k, a[group][k], b[group][k]); });
+  });
+  return out.join(' | ') || 'no difference found outside tables, sections and key-values';
 }
 
 // ---------------------------------------------------------------------------
