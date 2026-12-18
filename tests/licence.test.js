@@ -88,3 +88,16 @@ test('licence.js defines functions and constants only (nothing runs at load time
   const topLevel = code.split('\n').filter((l) => /^\S/.test(l) && !/^[}\])]/.test(l) && !l.startsWith('//'));
   for (const line of topLevel) assert.match(line, /^(const |function )/, line);
 });
+
+test('Licence: the tab says the software was made with the help of AI, under the licence text, and the README says it too', () => {
+  const list = rows();
+  const licence = list.findIndex((r) => r.kind === 'heading' && /MIT/.test(r.text));
+  const ai = list.findIndex((r) => r.kind === 'heading' && /How this software was made/.test(r.text));
+  const third = list.findIndex((r) => r.kind === 'heading' && /Code that comes with the logbook/.test(r.text));
+  assert.ok(licence < ai && ai < third, 'the AI notice is under the licence text and before the third-party block');
+  assert.match(list[ai + 1].text, /written with the help of AI/);
+  assert.match(list[ai + 1].text, /you are responsible for your logbook/);
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  assert.ok(readme.includes('This software was written with the help of AI: Claude, by Anthropic, used through Claude Code.'));
+  assert.ok(get('LICENCE_AI_NOTICE').startsWith('This software was written with the help of AI: Claude, by Anthropic, used through Claude Code.'));
+});

@@ -10,6 +10,7 @@ What is new:
 
 - **Licence tab** (the last tab): a short summary of what the licence allows, the full MIT licence text, and the licence notices of the code that comes with the logbook (pdf-lib and the libraries inside it). The pdf-lib notice did not reach copies of the sheet before.
 - **About tab:** explains Google's "unverified app" warning (Advanced, Go to, Allow), what the script may do with your Google account and why, that all the code is open and can be compared with the copy in your sheet, and how to build the logbook yourself. It links to the changelog, to the newest template and to the update steps in the manual.
+- An AI disclaimer under the licence (and in the README): the software was written with the help of AI.
 - Step numbers on the About tab count from 1 in each block.
 - README and quick start: a "Get the logbook" section, and the same explanation of the warning.
 - Manual 2.4: how to see which version you have and what is new.

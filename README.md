@@ -58,3 +58,5 @@ Then run **Logbook > Set up / upgrade sheet** and **Logbook > Developer > Run se
 ## Licence
 
 MIT. See [LICENSE](LICENSE). The last tab of the sheet, **Licence**, shows the same text with a short summary of what you may do with your copy, and the notices of the code that comes with it (the PDF library). So the licence travels with every copy.
+
+**AI disclaimer.** This software was written with the help of AI: Claude, by Anthropic, used through Claude Code. The author directs the work and tests it, but AI-written code can contain mistakes. See the disclaimer above and on the About tab: you are responsible for your logbook and for checking your currency.
