@@ -56,6 +56,7 @@ function selfTestParts_() {
     { key: 'rerun', label: 'Setup again, and a moved column', needs: ['records'], estimate: 170, run: selfTestRerun_ },
     { key: 'printBuild', label: 'Printout: build', needs: ['records'], estimate: 60, run: selfTestPrintBuild_ },
     { key: 'printFile', label: 'Printout: saved file', needs: ['printBuild'], estimate: 2, run: selfTestPrintFile_ },
+    { key: 'backup', label: 'Backup and restore', needs: ['records'], estimate: 60, run: selfTestBackup_ },
     { key: 'purge', label: 'Purge all entries', needs: ['records'], estimate: 200, run: selfTestPurge_ },
   ];
 }
@@ -71,6 +72,7 @@ function selfTestPresets_() {
     { label: 'Setup and upgrade', keys: ['rerun'] },
     { label: 'Typing script', keys: ['flights'] },
     { label: 'Records and Dashboard rules', keys: ['dashboard'] },
+    { label: 'Backup and restore', keys: ['backup'] },
     { label: 'Purge', keys: ['purge'] },
   ];
 }
@@ -1087,7 +1089,71 @@ function selfTestPrintFile_(env, t) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Purge all entries
+// 5. Backup and restore
+// ---------------------------------------------------------------------------
+
+function selfTestBackup_(env, t) {
+  const ss = env.ss;
+  // Text that must stay text: a leading "=" and a leading zero.
+  const remarksColumn = env.map('flights').remarks;
+  env.sheet('flights').getRange(2, remarksColumn).setValue('\'=not a formula');
+  env.sheet('flights').getRange(3, remarksColumn).setValue('\'007, with a comma');
+  ss.getRangeByName('Pilot_surname').setValue('Self-test');
+  env.sheet('summary').getRange(3, 2).setValue(5);
+  const remarks = [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
+
+  const before = backupSnapshot_(ss);
+  before.created = '';
+  const beforeText = JSON.stringify(before);
+  const flightRows = env.count('flights', 'date');
+  t.ok('Backup: the logbook has entries to back up', flightRows > 0 && before.tables.aircraft.length > 0);
+  t.ok('Backup: a logbook with entries is refused for a restore', restoreBlocker_(restoreEntryCounts_(ss)) !== '');
+
+  // Export to Drive and read the ZIP back, like the dialog does.
+  const result = exportBackup_(ss, true);
+  t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
+  t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
+  const files = backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()));
+  t.equal('Backup: the ZIP holds every file', Object.keys(files).sort(), backupFileNames_().sort());
+  const parsed = backupParse_(files, SCHEMA_VERSION);
+  t.equal('Backup: the ZIP passes the checks', parsed.errors, []);
+  t.equal('Backup: the flights are all in it', parsed.tables.flights.rows.length, flightRows);
+
+  // Pruning keeps manual backups and removes only automatic ones beyond the limit.
+  const folder = result.folder;
+  const extra = [];
+  for (let i = 0; i < BACKUP_KEEP_AUTOMATIC + 2; i++) {
+    extra.push(folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300.zip', 'x'));
+  }
+  const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
+  backupPrune_(folder);
+  const left = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push(f.getName()); }
+  t.equal('Backup: only ' + BACKUP_KEEP_AUTOMATIC + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, BACKUP_KEEP_AUTOMATIC);
+  t.ok('Backup: the manual backup is kept', left.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
+  t.ok('Backup: the newest automatic backup is kept', left.indexOf(result.file.getName()) !== -1);
+  extra.concat([manual, result.file]).forEach(function (f) { f.setTrashed(true); });
+
+  // Purge, restore, and compare everything the backup holds.
+  purgeEntries_(ss, { backup: false, setup: false });
+  env.reset();
+  t.equal('Backup: after a purge the logbook counts as empty', restoreBlocker_(restoreEntryCounts_(ss)), '');
+  const lines = [];
+  restoreWrite_(ss, parsed, lines);
+  env.reset();
+  const after = backupSnapshot_(ss);
+  after.created = '';
+  t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, lines.join(' | '));
+  t.equal('Backup: text that starts with "=" or "0" stays text',
+    [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
+  t.ok('Backup: the restore lists the flights', lines.some(function (l) { return l.indexOf('Flights: ' + flightRows + ' rows restored') === 0; }), lines.join(' | '));
+  env.recalc();
+  t.ok('Backup: the restored logbook counts again', env.sheet('summary').getRange(2, 2).getValue() > 0);
+}
+
+// ---------------------------------------------------------------------------
+// 6. Purge all entries
 // ---------------------------------------------------------------------------
 
 function selfTestPurge_(env, t) {

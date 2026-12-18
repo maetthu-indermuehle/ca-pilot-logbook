@@ -39,6 +39,8 @@ Apps Script puts all files into one global scope, so a function in one file can 
 | `SetupPages.js` | Lists, Settings, Summary, Costs and Dashboard. | Yes |
 | `Migrations.js` | Upgrades of existing data (Total column, language rows, address country). | Yes |
 | `OnEdit.js` | The typing script (`onEdit` simple trigger). | Yes |
+| `Backup.js` | The backup format: CSV writer and parser, cell rules, file list, building a backup from values, reading and checking one (`backupParse_`), file names, which automatic backups to delete. Format version `BACKUP_FORMAT_VERSION`. | No |
+| `BackupSheet.js` | Logbook > Backup: reading the sheet into a snapshot, ZIP and Drive, the export, restore and automatic backup dialogs, the trigger, writing a restore. | Yes |
 | `Purge.js` | Logbook > Developer > Purge all entries. | Yes |
 | `SelfTest.js` | Logbook > Developer > Run self-test, on a throwaway spreadsheet. | Yes |
 | `PrintFormats.js` | The printed layout as data: pages, columns, groups, widths (`printFormat_`). | No |
@@ -196,6 +198,7 @@ Arrays from the `vm` context belong to another realm, so compare them with `JSON
 | Add a rating to the progress block | See issue #10: requirements from Standard 421, a requirement list in `Status.js`, tests, and the value in the `workingRatings` list. |
 | Move or reshape existing data | A migration in the `migrate` or `migrate rows` step (section 4.4), bump `SCHEMA_VERSION`, describe it in [sheet-setup.md](sheet-setup.md), test it on a copy with real data. |
 | Add a Print Settings row | Add it to `PRINT_SETTINGS` in `Schema.js` (key, label, default, type) and read it in `printConfig_`. Existing sheets get the default once. Add it to the Print Settings table in the manual. |
+| Change what a backup holds | Entry columns of every table, the Pilot fields and sections, Settings, Print Settings and Costs inputs are picked up from the schema by key, so a new column needs no backup change (an older backup just leaves it empty). Anything else (a new kind of stored value) needs a part in `backupSnapshot_` and `restoreWrite_`, and a new file name in `BACKUP_KEY_VALUE_FILES`. Renaming or removing a file or changing what a column means needs a new `BACKUP_FORMAT_VERSION` (older versions then refuse the backup). Test with the self-test part "Backup and restore". |
 | Add a tab | Add it to `TABS` (with `build: true`) and to `BUILD_ORDER`, and a build function in `SetupPages.js` (called from `runSetup_`). |
 
 ## 12. Design decisions
