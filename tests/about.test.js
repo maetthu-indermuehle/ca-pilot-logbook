@@ -27,7 +27,7 @@ test('About: the red box is one block of rows next to each other', () => {
 });
 
 test('About: known kinds, links with an address, numbered steps, the version, no em dashes', () => {
-  const known = ['title', 'subtitle', 'warningTitle', 'warning', 'warningStrong', 'heading', 'text', 'step', 'link'];
+  const known = ['title', 'subtitle', 'warningTitle', 'warning', 'warningStrong', 'heading', 'text', 'step', 'link', 'versionInfo'];
   for (const r of rows()) {
     assert.ok(known.includes(r.kind), `unknown kind ${r.kind}`);
     assert.ok(r.text.length > 0);
@@ -37,7 +37,7 @@ test('About: known kinds, links with an address, numbered steps, the version, no
     assert.ok(r.text.length <= 600, `${r.kind} text of ${r.text.length} characters is too long`);
   }
   assert.ok(rows().filter((r) => r.kind === 'step').length >= 4);
-  assert.match(all(), /Structure version 19\./);
+  assert.match(all(), /Structure version 19/);
 });
 
 test('About: the dashboard line points to the About tab', () => {
@@ -51,4 +51,29 @@ test('About: it is the first tab and is built', () => {
   assert.strictEqual(tabs[0].name, 'About');
   assert.ok(tabs[0].build);
   assert.ok(plain(get('BUILD_ORDER')).includes('about'));
+});
+
+test('About: the version block names both versions, and says to run the setup when they differ', () => {
+  const info = get('versionInfoText_');
+  const live = { version: '0.9.1', date: '2027-01-05', structure: 19 };
+  const same = info(live, { version: '0.9.1', structure: 19 });
+  assert.match(same, /Release version 0\.9\.1 \(2027-01-05\)/);
+  assert.match(same, /Structure version 19/);
+  assert.match(same, /Last set up with: release 0\.9\.1, structure 19/);
+  assert.match(same, /The script and the setup match\./);
+  assert.doesNotMatch(same, /Run Logbook/);
+  const newerScript = info(live, { version: '0.9.0', structure: 19 });
+  assert.match(newerScript, /Last set up with: release 0\.9\.0, structure 19/);
+  assert.match(newerScript, /Run Logbook > Set up \/ upgrade sheet\./);
+  assert.match(info(live, { version: '0.9.1', structure: 18 }), /Run Logbook/);
+  assert.match(info(live, { version: '0.9.1', structure: 19, at: '2027-01-05 14:30' }), /Last set up with: release 0\.9\.1, structure 19, on 2027-01-05 14:30\n/);
+  assert.doesNotMatch(info(live, { version: '', structure: NaN, at: '2027-01-05 14:30' }), /, on /);
+  assert.match(info(live, { version: '', structure: NaN }), /Last set up with: release unknown[\s\S]*Run Logbook/);
+});
+
+test('About: the versionInfo row shows the current versions, and the sheet formula is written by the setup', () => {
+  const row = rows().find((r) => r.kind === 'versionInfo');
+  assert.ok(row);
+  assert.match(row.text, new RegExp('Release version ' + get('LOGBOOK_VERSION').replace(/\./g, '\\.')));
+  assert.match(row.text, /The script and the setup match\./);
 });

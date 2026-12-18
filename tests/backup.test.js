@@ -179,6 +179,21 @@ test('info: the file reads back what was written', () => {
   assert.deepStrictEqual(parsed.counts, { 'flights.csv': 2 });
 });
 
+test('info: the release version that made the backup is kept, and an older backup without it reads as empty', () => {
+  assert.strictEqual(plain(get('backupInfoParse_')(info({ logbookVersion: '0.9.0' }))).logbookVersion, '0.9.0');
+  assert.strictEqual(plain(get('backupInfoParse_')(info())).logbookVersion, '');
+  const old = info().split('\r\n').filter((l) => l.indexOf('logbookVersion') !== 0).join('\r\n');
+  assert.strictEqual(plain(get('backupInfoParse_')(old)).logbookVersion, '');
+  const r = get('backupAssemble_')({ schemaVersion: get('SCHEMA_VERSION'), logbookVersion: get('LOGBOOK_VERSION'), created: 'x', spreadsheetName: 'x' });
+  assert.strictEqual(plain(get('backupInfoParse_')(r.files[0].text)).logbookVersion, get('LOGBOOK_VERSION'));
+});
+
+test('check: a backup made before release numbers, or without the logbookVersion row, still passes the checks', () => {
+  const old = info().split('\r\n').filter((l) => l.indexOf('logbookVersion') !== 0).join('\r\n');
+  const r = get('checkBackup_')({ 'backup-info.csv': old, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.deepStrictEqual(plain(r.errors), []);
+});
+
 test('check: a good backup has no errors', () => {
   const r = get('checkBackup_')({ 'backup-info.csv': info(), 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
   assert.deepStrictEqual(plain(r.errors), []);

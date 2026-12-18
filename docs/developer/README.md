@@ -159,6 +159,27 @@ Print.js saves the bytes in the "Logbook printouts" folder and shows the dialog
 5. Update the docs in the same change (section 11). Commit.
 6. Only after that, push to the live sheet: `clasp push --project .clasp-live.json`, and run the setup there.
 
+### 9.1 Releasing
+
+A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js`), separate from the structure version (`SCHEMA_VERSION`, bumped only when the structure changes). MINOR is for new features, PATCH for fixes, MAJOR for a change that older backups or copies can't follow (see the rule on old backups, section 13). `0.x` releases are test releases until the release process has been tried.
+
+1. On a branch: set `LOGBOOK_VERSION` and `LOGBOOK_RELEASE_DATE`, and bump `SCHEMA_VERSION` only if the structure changed (with its migration).
+2. Add the new section at the top of `CHANGELOG.md`: `## X.Y.Z (YYYY-MM-DD)`, the structure version, what is new and changed, and a line saying older backups restore (or, for a MAJOR, what to do first). The tests check that version, date and structure version agree.
+3. For a new MAJOR.MINOR, make the sample backup: `node scripts/make-backup-fixture.js`, and commit the files under `tests/fixtures/backups/`.
+4. `node --test`, `clasp push` to the test sheet, run the self-test **Everything**.
+5. Open a pull request, wait for the checks, merge.
+6. On `main`: tag and release. For a test release add `--prerelease`.
+
+   ```sh
+   git checkout main && git pull
+   git tag -a vX.Y.Z -m "Release X.Y.Z" && git push origin vX.Y.Z
+   gh release create vX.Y.Z --title "X.Y.Z" --notes-file <the changelog section> [--prerelease]
+   ```
+7. Update the template in place and add a row to its releases table ([template.md](template.md)).
+8. Close or update the issues the release finishes.
+
+Automating steps 6 and 7 with a GitHub Action is issue #20.
+
 **Never edit the structure of a sheet by hand.** Change the schema and run the setup. Reading data from a sheet is fine.
 
 ## 10. Tests
@@ -172,6 +193,7 @@ Print.js saves the bytes in the "Logbook printouts" folder and shows the dialog
 | `status.test.js` | Every Dashboard rule, with dates around each boundary. |
 | `costs.test.js` | Conversion, totals, blocks. |
 | `purge.test.js` | Which columns a purge empties. |
+| `backup-compat.test.js` | Every sample backup in `tests/fixtures/backups/` (one per MAJOR.MINOR release) still restores with the current code: no errors, no lost rows, no unknown columns. |
 | `selftest.test.js` | The self-test's part selection: needs come earlier, Everything runs every part, the dialog's script compiles. |
 | `print.test.js` | The printout's logic with made-up flights: settings, entries and pages, totals and forwarded, text and dates, the order of the sheets. |
 | `print-draw.test.js` | Drawing: the pages are drawn with the bundled pdf-lib and read back (page counts, rotation, odd text). How they look is checked by eye against the reference printout. |
@@ -237,6 +259,7 @@ The decisions that shape the code most:
 - **No commercial templates.** Don't copy the layout, formulas or macros of a commercial logbook product.
 - **Verify regulations** against the current CARs and Standards; don't code from memory. Record the source.
 - **Tell the maintainer before adding a dependency.**
+- **Old backups keep restoring.** A release that is not a new MAJOR version must restore every backup made by an earlier release of the same MAJOR version, without errors and without losing entries. Do not remove or rename a table, a column key, a Pilot field or a backup file, and do not change what a value means, in a MINOR or PATCH release. If a column has to be renamed, keep the old key readable (read it into the new one in `backupParse_`). Adding columns, tables or settings is fine: an older backup leaves them empty. A change that cannot keep this rule is a new MAJOR version, with a new `BACKUP_FORMAT_VERSION` and a line in `CHANGELOG.md` saying that older backups need the old version first. The rule is tested: every MAJOR.MINOR release adds a sample backup to `tests/fixtures/backups/` (`node scripts/make-backup-fixture.js`), and `tests/backup-compat.test.js` restores all of them with the current code.
 - **Docs in plain English**, full sentences, no em dashes (the manual test checks the manual). Keep the user manual in step with the schema.
 
 ## 14. Not built yet

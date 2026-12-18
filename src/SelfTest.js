@@ -416,6 +416,7 @@ function selfTestSetup_(env, t) {
     t.equal('Setup: Pilot section "' + section.title + '" columns', range ? range.getNumColumns() : 0, section.columns.length);
   });
   t.equal('Setup: structure version saved', readFileMeta_(ss, VERSION_META_KEY), String(SCHEMA_VERSION));
+  t.equal('Setup: release version saved', readFileMeta_(ss, LOGBOOK_VERSION_META_KEY), LOGBOOK_VERSION);
   t.equal('Setup: main currency default', ss.getRangeByName('Settings_mainCurrency').getValue(), 'CAD');
   t.equal('Setup: Costs display currency defaults to the main currency', env.sheet('costs').getRange(3, 2).getValue(), 'CAD');
   t.equal('Setup: no rating selected by default', ss.getRangeByName('Settings_workingRating').getValue(), 'None');
@@ -722,6 +723,13 @@ function selfTestAbout_(env, t, dashboard) {
   t.ok('About: disclaimer title', texts.some(function (x) { return x.indexOf('READ THIS FIRST') === 0; }));
   t.ok('About: the pilot is responsible', texts.some(function (x) { return x.indexOf('You, the pilot, alone are responsible') === 0; }));
   t.equal('About: the first tab', env.ss.getSheets()[0].getName(), 'About');
+  // The cell is a custom function, which only works in the spreadsheet the script belongs to: check the formula it was given.
+  const formulas = about.getRange(1, 2, about.getMaxRows(), 1).getFormulas().map(function (r) { return r[0]; })
+    .filter(function (f) { return f.indexOf('=LOGBOOK_VERSION_INFO(') === 0; });
+  t.equal('About: the version block is a formula with the versions the setup applied',
+    formulas.map(function (f) { return f.replace(/"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"/, '"<time>"'); }),
+    ['=LOGBOOK_VERSION_INFO("' + LOGBOOK_VERSION + '", ' + SCHEMA_VERSION + ', "<time>", TODAY())']);
+  t.ok('About: the version formula holds the time of the setup run', /"\d{4}-\d{2}-\d{2} \d{2}:\d{2}"/.test(formulas[0] || ''), formulas[0]);
   t.equal('About: reminder line on the Dashboard', dashboard.getRange('A2').getValue(), ABOUT_DASHBOARD_LINE);
 }
 
@@ -1119,6 +1127,8 @@ function selfTestBackup_(env, t) {
   const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true, before); });
   t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
   t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
+  const madeWith = backupInfoParse_(backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()))[BACKUP_INFO_FILE]);
+  t.equal('Backup: the info names the release and the structure version', [madeWith.logbookVersion, madeWith.structureVersion], [LOGBOOK_VERSION, SCHEMA_VERSION]);
   const files = backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()));
   t.equal('Backup: the ZIP holds every file', Object.keys(files).sort(), backupFileNames_().sort());
   const parsed = backupParse_(files, SCHEMA_VERSION);

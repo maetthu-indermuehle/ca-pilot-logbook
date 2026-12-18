@@ -190,13 +190,15 @@ function nonEmptyRows_(rows) {
  * The text of the info file: key and value rows. `counts` is the number of
  * data rows per file name, for example { 'flights.csv': 120 }.
  *
- * @param {{schemaVersion: number, created: string, spreadsheetName: string, counts: Object<string, number>}} info
+ * @param {{schemaVersion: number, logbookVersion?: string, created: string, spreadsheetName: string, counts: Object<string, number>}} info
+ *     `logbookVersion` is the release that made the backup (LOGBOOK_VERSION); left out when not given.
  * @return {string}
  */
 function backupInfoText_(info) {
   const rows = [
     ['formatVersion', BACKUP_FORMAT_VERSION],
     ['structureVersion', info.schemaVersion],
+    ['logbookVersion', info.logbookVersion || ''],
     ['created', info.created],
     ['spreadsheet', info.spreadsheetName],
   ];
@@ -208,16 +210,17 @@ function backupInfoText_(info) {
  * Reads the info file back.
  *
  * @param {string} text
- * @return {{formatVersion: number, structureVersion: number, created: string, spreadsheet: string, counts: Object<string, number>}}
- *     A missing or bad number is NaN.
+ * @return {{formatVersion: number, structureVersion: number, logbookVersion: string, created: string, spreadsheet: string, counts: Object<string, number>}}
+ *     A missing or bad number is NaN. `logbookVersion` is '' in backups made before it was added.
  */
 function backupInfoParse_(text) {
-  const info = { formatVersion: NaN, structureVersion: NaN, created: '', spreadsheet: '', counts: {} };
+  const info = { formatVersion: NaN, structureVersion: NaN, logbookVersion: '', created: '', spreadsheet: '', counts: {} };
   csvParse_(text).slice(1).forEach(function (row) {
     const key = row[0];
     const value = row.length > 1 ? row[1] : '';
     if (key === 'formatVersion') info.formatVersion = Number(value);
     else if (key === 'structureVersion') info.structureVersion = Number(value);
+    else if (key === 'logbookVersion') info.logbookVersion = value;
     else if (key === 'created') info.created = value;
     else if (key === 'spreadsheet') info.spreadsheet = value;
     else if (key.indexOf('rows:') === 0) info.counts[key.slice(5)] = Number(value);
@@ -277,7 +280,7 @@ function backupColumns_(tableKey) {
  * file, so every backup has the same file list.
  *
  * @param {{
- *   schemaVersion: number, created: string, spreadsheetName: string,
+ *   schemaVersion: number, logbookVersion?: string, created: string, spreadsheetName: string,
  *   tables: Object<string, Array<Array<*>>>,
  *   pilotSections: Object<string, Array<Array<*>>>,
  *   keyValues: Object<string, Array<Array<*>>>
@@ -311,7 +314,7 @@ function backupAssemble_(snapshot) {
   });
   files.unshift({
     name: BACKUP_INFO_FILE,
-    text: backupInfoText_({ schemaVersion: snapshot.schemaVersion, created: snapshot.created, spreadsheetName: snapshot.spreadsheetName, counts: counts }),
+    text: backupInfoText_({ schemaVersion: snapshot.schemaVersion, created: snapshot.created, spreadsheetName: snapshot.spreadsheetName, logbookVersion: snapshot.logbookVersion, counts: counts }),
   });
   return { files: files, counts: counts };
 }

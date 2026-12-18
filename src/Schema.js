@@ -16,8 +16,19 @@
  * This file must not depend on other files at load time.
  */
 
-/** Version of the sheet structure. Stored in the spreadsheet's document properties. */
+/**
+ * Version of the sheet structure (tabs, columns, named ranges). Changes only when the
+ * structure changes, and drives the migrations. Stored in the spreadsheet's document properties.
+ */
 const SCHEMA_VERSION = 19;
+
+/**
+ * Version of the logbook as a release, for people: MAJOR.MINOR.PATCH. Changes with every
+ * release, including ones that leave the structure alone. Must match the top entry of
+ * CHANGELOG.md (a test checks), and the git tag "v<version>". The date is the release date.
+ */
+const LOGBOOK_VERSION = '0.9.0';
+const LOGBOOK_RELEASE_DATE = '2026-12-18';
 
 /** Developer metadata keys used to tag tabs and columns. */
 const TAB_META_KEY = 'logbook.tab';
@@ -31,6 +42,8 @@ const COLUMN_META_KEY = 'logbook.column';
  */
 const LAYOUT_META_KEY = 'logbook.layout';
 const VERSION_META_KEY = 'logbook.schemaVersion';
+/** The release version the last setup run saw in the script ("set up with" on the About tab). */
+const LOGBOOK_VERSION_META_KEY = 'logbook.logbookVersion';
 
 /** Things the typing script added once and must not add again (a list of keys, in the file). */
 const AUTO_ADDED_META_KEY = 'logbook.autoAdded';

@@ -63,6 +63,7 @@ function backupSnapshot_(ss) {
   };
   const snapshot = {
     schemaVersion: SCHEMA_VERSION,
+    logbookVersion: LOGBOOK_VERSION,
     created: '',
     spreadsheetName: ss.getName(),
     tables: {},
@@ -190,7 +191,11 @@ function restoreBackupUpload(base64) {
   const blocker = restoreBlocker_(restoreEntryCounts_(ss));
   if (blocker) return { ok: false, lines: ['Nothing was restored.', blocker] };
 
-  const lines = ['The backup "' + parsed.info.spreadsheet + '" from ' + parsed.info.created + ' was read.'];
+  const made = parsed.info.logbookVersion
+    ? 'logbook release ' + parsed.info.logbookVersion + ', structure ' + parsed.info.structureVersion
+    : 'structure ' + parsed.info.structureVersion + ', before release numbers';
+  const lines = ['The backup "' + parsed.info.spreadsheet + '" from ' + parsed.info.created + ' (' + made + ') was read.',
+    'This logbook is release ' + LOGBOOK_VERSION + ', structure ' + SCHEMA_VERSION + '.'];
   try {
     restoreWrite_(ss, parsed, lines);
   } catch (err) {

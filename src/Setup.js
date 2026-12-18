@@ -30,7 +30,7 @@ function setupSheet() {
   // The About tab is the first thing to read, with the disclaimer.
   ss.setActiveSheet(result.sheets.about);
   const changes = result.log.length ? result.log.join('\n') : 'Nothing to add. Formats, dropdowns and protection were re-applied.';
-  ui.alert('Logbook setup (structure version ' + SCHEMA_VERSION + ')', changes, ui.ButtonSet.OK);
+  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes, ui.ButtonSet.OK);
 }
 
 /**
@@ -108,6 +108,7 @@ function runSetup_(ss, options) {
     orderTabs_(ss, sheets);
     removeEmptyDefaultSheet_(ss, log);
     writeFileMeta_(ss, VERSION_META_KEY, String(SCHEMA_VERSION));
+    writeFileMeta_(ss, LOGBOOK_VERSION_META_KEY, LOGBOOK_VERSION);
   });
   return { log: log, sheets: sheets, timings: timings };
 }
