@@ -116,7 +116,7 @@ const LICENCE_THIRD_PARTY = [
  * How the software was made. Shown under the licence text on the Licence tab, and in the README
  * (a test checks that the README has the same first sentence).
  */
-const LICENCE_AI_NOTICE = 'This software was written by the author together with AI: Claude, by Anthropic, used through Claude Code. The author wrote part of the code, reviewed part of it, and tests it, but the code can still contain mistakes. See the disclaimer on the About tab: you are responsible for your logbook and for checking your currency.';
+const LICENCE_AI_NOTICE = 'This software was written by the author together with AI: Claude, by Anthropic, used through Claude Code. The author directs the AI, wrote part of the code, reviewed part of it, and tests it, but the code can still contain mistakes. See the disclaimer on the About tab: you are responsible for your logbook and for checking your currency.';
 
 /** The short summary above the licence text. Each entry is one row. */
 const LICENCE_SUMMARY = [
