@@ -77,6 +77,8 @@ Each section starts with one empty row for the first entry; there are no reserve
 
 ## Protection
 
+The setup reads the existing `logbook:` protections once, keeps those that already match (same sheet, range and description, warning only), creates the missing ones and removes the rest at the end (step "protection cleanup"). This is much faster than removing and recreating every protection. The self-test report lists the time spent inside the steps (`profiled_` labels), and the re-run test checks that protections are the same before and after.
+
 All protections are warnings only: you can still edit after confirming. Protected: the ID, Main currency and calculated Flights columns, the labels and notes on the Settings tab, and the whole Lists tab.
 
 ## Costs tab

@@ -14,6 +14,7 @@ What is new:
 - Step numbers on the About tab count from 1 in each block.
 - README and quick start: a "Get the logbook" section, and the same explanation of the warning.
 - Manual 2.4: how to see which version you have and what is new.
+- **Faster setup:** the setup keeps protections that already match instead of removing and recreating them, and fills the Settings tabs in fewer calls. The sheet it produces is the same as before. The self-test report now lists where the setup spends its time.
 
 What changed: the structure version is 20 because of the new Licence tab. Run Logbook > Set up / upgrade sheet to add it.
 

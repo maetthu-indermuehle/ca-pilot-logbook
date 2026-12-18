@@ -896,6 +896,23 @@ function selfTestSnapshot_(env) {
   return out;
 }
 
+/** The setup's protections on every tab: [{ sheet, type, description, range, warningOnly }]. */
+function selfTestProtections_(ss) {
+  const out = [];
+  ss.getSheets().forEach(function (sheet) {
+    [SpreadsheetApp.ProtectionType.RANGE, SpreadsheetApp.ProtectionType.SHEET].forEach(function (type) {
+      sheet.getProtections(type).forEach(function (p) {
+        if (p.getDescription().indexOf(PROTECTION_PREFIX) !== 0) return;
+        out.push({
+          sheet: sheet.getName(), type: String(type), description: p.getDescription(),
+          range: type === SpreadsheetApp.ProtectionType.RANGE ? p.getRange().getA1Notation() : '', warningOnly: p.isWarningOnly(),
+        });
+      });
+    });
+  });
+  return out;
+}
+
 function selfTestRerun_(env, t) {
   const ss = env.ss;
   env.recalc();
@@ -933,6 +950,7 @@ function selfTestRerun_(env, t) {
   // was a kind, which rejects it until the setup renews the dropdowns.
   selfTestOldLanguageSection_(env);
 
+  const protectionsBefore = selfTestProtections_(ss);
   const log = t.setup('  of which: setup after the move', ss).log;
   env.reset();
   t.equal('Setup after the move: nothing added', log.filter(function (l) { return /created|added|taken over/.test(l); }), []);
@@ -943,6 +961,16 @@ function selfTestRerun_(env, t) {
     if (table !== 'certifications') t.ok('Setup after the move: ' + table + ' unchanged', before[table] === after[table]);
     if (widths[table]) t.equal('Setup after the move: ' + table + ' column count', env.sheet(table).getMaxColumns(), widths[table]);
   });
+  // The setup keeps the protections that are still right and creates only the missing ones:
+  // the same protections as before, none twice (Flights and Pilot may move with their columns).
+  const protectionsAfter = selfTestProtections_(ss);
+  const names = function (list) { return list.map(function (x) { return x.sheet + '|' + x.type + '|' + x.description; }).sort(); };
+  t.equal('Setup after the move: the same protections, none twice', names(protectionsAfter), names(protectionsBefore));
+  const fixed = function (list) {
+    return list.filter(function (x) { return x.sheet !== 'Flights' && x.sheet !== 'Pilot'; })
+      .map(function (x) { return x.sheet + '|' + x.description + '|' + x.range + '|' + x.warningOnly; }).sort();
+  };
+  t.equal('Setup after the move: protected ranges of the other tabs unchanged', fixed(protectionsAfter), fixed(protectionsBefore));
   const certsAfter = env.sheet('certifications').getRange(1, 1, certRows, env.sheet('certifications').getMaxColumns()).getDisplayValues();
   t.equal('Upgrade: earlier Certifications rows unchanged', JSON.stringify(certsAfter), JSON.stringify(certsBefore));
   const moved = env.find('certifications', 'type', 'German');
