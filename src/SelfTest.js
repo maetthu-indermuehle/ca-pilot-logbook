@@ -1109,14 +1109,14 @@ function selfTestBackup_(env, t) {
     Object.keys(snapshot.pilotSections).forEach(function (k) { snapshot.pilotSections[k] = nonEmptyRows_(snapshot.pilotSections[k]); });
     return snapshot;
   };
-  const before = compact(backupSnapshot_(ss));
+  const before = t.time('  of which: reading the sheet', function () { return compact(backupSnapshot_(ss)); });
   const beforeText = JSON.stringify(before);
   const flightRows = env.count('flights', 'date');
   t.ok('Backup: the logbook has entries to back up', flightRows > 0 && before.tables.aircraft.length > 0);
   t.ok('Backup: a logbook with entries is refused for a restore', restoreBlocker_(restoreEntryCounts_(ss)) !== '');
 
   // Export to Drive and read the ZIP back, like the dialog does.
-  const result = exportBackup_(ss, true);
+  const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true); });
   t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
   t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
   const files = backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()));
@@ -1128,15 +1128,16 @@ function selfTestBackup_(env, t) {
   // Pruning keeps manual backups and removes only automatic ones beyond the limit.
   const folder = result.folder;
   const extra = [];
-  for (let i = 0; i < BACKUP_KEEP_AUTOMATIC + 2; i++) {
+  const keep = 2;
+  for (let i = 0; i < keep + 2; i++) {
     extra.push(folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300.zip', 'x'));
   }
   const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
-  backupPrune_(folder);
+  t.time('  of which: prune', function () { backupPrune_(folder, keep); });
   const left = [];
   const it = folder.getFiles();
   while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push(f.getName()); }
-  t.equal('Backup: only ' + BACKUP_KEEP_AUTOMATIC + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, BACKUP_KEEP_AUTOMATIC);
+  t.equal('Backup: only the newest ' + keep + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, keep);
   t.ok('Backup: the manual backup is kept', left.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
   t.ok('Backup: the newest automatic backup is kept', left.indexOf(result.file.getName()) !== -1);
   extra.concat([manual, result.file]).forEach(function (f) { f.setTrashed(true); });
@@ -1146,7 +1147,7 @@ function selfTestBackup_(env, t) {
   env.reset();
   t.equal('Backup: after a purge the logbook counts as empty', restoreBlocker_(restoreEntryCounts_(ss)), '');
   const lines = [];
-  restoreWrite_(ss, parsed, lines);
+  t.time('  of which: restore', function () { restoreWrite_(ss, parsed, lines); });
   env.reset();
   const after = compact(backupSnapshot_(ss));
   t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, selfTestBackupDiff_(before, after));

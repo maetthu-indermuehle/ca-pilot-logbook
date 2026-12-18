@@ -254,9 +254,18 @@ function restoreWrite_(ss, parsed, lines) {
     const map = findColumns_(sheet);
     const need = data.rows.length + 1;
     if (sheet.getMaxRows() < need) sheet.insertRowsAfter(sheet.getMaxRows(), need - sheet.getMaxRows());
-    data.keys.forEach(function (key, i) {
-      if (!map[key]) return;
-      sheet.getRange(2, map[key], data.rows.length, 1).setValues(data.rows.map(function (r) { return [text(r[i])]; }));
+    // Columns that sit next to each other are written in one call (calculated columns in between are left alone).
+    const present = data.keys.map(function (key, i) { return { col: map[key], i: i }; })
+      .filter(function (c) { return c.col; })
+      .sort(function (a, b) { return a.col - b.col; });
+    const runs = [];
+    present.forEach(function (c) {
+      const last = runs[runs.length - 1];
+      if (last && last[last.length - 1].col === c.col - 1) last.push(c); else runs.push([c]);
+    });
+    runs.forEach(function (run) {
+      sheet.getRange(2, run[0].col, data.rows.length, run.length)
+        .setValues(data.rows.map(function (r) { return run.map(function (c) { return text(r[c.i]); }); }));
     });
     lines.push(tabByKey_(t.key).name + ': ' + data.rows.length + ' rows restored.');
   });
@@ -285,13 +294,18 @@ function restoreWrite_(ss, parsed, lines) {
     if (!sheet || sheet.getLastRow() < 2) return;
     const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3);
     const keys = range.getValues().map(function (r) { return r[0]; });
+    const column = sheet.getRange(2, 3, keys.length, 1);
+    const cells = column.getFormulas().map(function (r) { return [r[0]]; });
+    const current = column.getValues();
     let done = 0;
     kvs.forEach(function (kv) {
       const row = keys.indexOf(kv[0]);
       if (row === -1) return;
-      sheet.getRange(row + 2, 3).setValue(text(kv[1]));
+      cells[row][0] = text(kv[1]);
       done++;
     });
+    // Rows with a formula keep it; the others get their value (all in one call).
+    column.setValues(cells.map(function (c, i) { return [c[0] === '' ? current[i][0] : c[0]]; }));
     lines.push(tabByKey_(pair[1]).name + ': ' + done + ' of ' + kvs.length + ' values restored.');
   });
 
@@ -375,14 +389,14 @@ function automaticBackup() {
 }
 
 /** Moves the oldest automatic backups in the folder to the bin (see automaticBackupsToDelete_). */
-function backupPrune_(folder) {
+function backupPrune_(folder, keep) {
   const byName = {};
   const files = folder.getFiles();
   while (files.hasNext()) {
     const f = files.next();
     (byName[f.getName()] = byName[f.getName()] || []).push(f);
   }
-  automaticBackupsToDelete_(Object.keys(byName)).forEach(function (name) {
+  automaticBackupsToDelete_(Object.keys(byName), keep).forEach(function (name) {
     byName[name].forEach(function (f) { f.setTrashed(true); });
   });
 }
