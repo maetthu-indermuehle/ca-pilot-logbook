@@ -50,14 +50,14 @@ The full release procedure (version, changelog, tag, GitHub release, and the tem
 3. Check the **blank checklist** above again, and that the **About** tab shows the new release version and "The script and the setup match."
 4. Check the sharing is still "Anyone with the link can view", and that no other account was added.
 5. Make a copy from the link as a normal user and check that it works (the quick start's first steps).
-6. Add a row to the table below, then `clasp login` with your own account again.
+6. Add a row to the table below (the release number links to the GitHub release), then `clasp login` with your own account again.
 
 Release a new template version for every release, also for fixes: the template has to be the newest working logbook. A pilot who is a version behind keeps a working logbook; the setup only upgrades the structure.
 
 ## Releases
 
-The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy).
+The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy). What each release brings is in the [changelog](../../CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases).
 
 | Release | Date | Tag | Structure version | Notes |
 |---|---|---|---|---|
-| 0.9.0 | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |
+| [0.9.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.9.0) | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |

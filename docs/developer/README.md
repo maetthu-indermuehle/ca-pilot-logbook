@@ -175,7 +175,7 @@ A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js
    git tag -a vX.Y.Z -m "Release X.Y.Z" && git push origin vX.Y.Z
    gh release create vX.Y.Z --title "X.Y.Z" --notes-file <the changelog section> [--prerelease]
    ```
-7. Update the template in place and add a row to its releases table ([template.md](template.md)).
+7. Update the template in place and add a row to its releases table, with the release number linking to the GitHub release ([template.md](template.md)).
 8. Close or update the issues the release finishes.
 
 Automating steps 6 and 7 with a GitHub Action is issue #20.

@@ -79,10 +79,14 @@ In this order, because later tabs use the earlier ones:
 
 ### 2.4 Updating your copy
 
-A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself. A new version of the logbook comes in one of two ways, and your flights are safe in both.
+A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself.
+
+**Which version do I have, and what is new?** The **About** tab shows the release version of your logbook, the structure version, and when you last ran the setup. The newest release and what it brings are listed in the [changelog](https://github.com/maetthu-indermuehle/ca-pilot-logbook/blob/main/CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases). The [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) is always the newest release. If your version is lower than the newest one, read what is new, and update if a change is worth it to you. A logbook that is a version behind keeps working.
+
+A new version of the logbook comes in one of two ways, and your flights are safe in both.
 
 1. **Update the script in your own sheet.** Open **Extensions > Apps Script**. In the repository, look at the files in `src/` that changed (the commit list on GitHub shows them), and paste the new content of each into the script file with the same name. Add files that are new, in the same way as in section 2.1. Save, reload the sheet, and click **Logbook > Set up / upgrade sheet**. The setup adds what is new and never deletes or changes your flights. It saves a backup copy of the whole sheet first.
-2. **Start from the newest template and restore your backup.** In your old logbook run **Logbook > Backup > Export backup now** and download the ZIP. Make a copy of the newest template (an empty logbook), run **Logbook > Backup > Restore from backup...** in it and choose the ZIP ([section 17](#17-backups-and-restoring)). All your entries, settings and pilot details come over, and the setup runs at the end. A backup from an older version works too: columns that are new stay empty. This needs the Backup menu in the old logbook; if it isn't there, use the first way once to get it.
+2. **Start from the newest template and restore your backup.** In your old logbook run **Logbook > Backup > Export backup now** and download the ZIP. Make a copy of the [newest template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) (an empty logbook), run **Logbook > Backup > Restore from backup...** in it and choose the ZIP ([section 17](#17-backups-and-restoring)). All your entries, settings and pilot details come over, and the setup runs at the end. A backup from an older version works too: columns that are new stay empty. This needs the Backup menu in the old logbook; if it isn't there, use the first way once to get it.
 
 Whichever you choose, **File > Make a copy** first, and compare the totals on the Dashboard before and after.
 
