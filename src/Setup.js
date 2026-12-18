@@ -108,6 +108,7 @@ function runSetup_(ss, options) {
     orderTabs_(ss, sheets);
     removeEmptyDefaultSheet_(ss, log);
     writeFileMeta_(ss, VERSION_META_KEY, String(SCHEMA_VERSION));
+    writeFileMeta_(ss, LOGBOOK_VERSION_META_KEY, LOGBOOK_VERSION);
   });
   return { log: log, sheets: sheets, timings: timings };
 }

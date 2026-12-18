@@ -416,6 +416,7 @@ function selfTestSetup_(env, t) {
     t.equal('Setup: Pilot section "' + section.title + '" columns', range ? range.getNumColumns() : 0, section.columns.length);
   });
   t.equal('Setup: structure version saved', readFileMeta_(ss, VERSION_META_KEY), String(SCHEMA_VERSION));
+  t.equal('Setup: release version saved', readFileMeta_(ss, LOGBOOK_VERSION_META_KEY), LOGBOOK_VERSION);
   t.equal('Setup: main currency default', ss.getRangeByName('Settings_mainCurrency').getValue(), 'CAD');
   t.equal('Setup: Costs display currency defaults to the main currency', env.sheet('costs').getRange(3, 2).getValue(), 'CAD');
   t.equal('Setup: no rating selected by default', ss.getRangeByName('Settings_workingRating').getValue(), 'None');
