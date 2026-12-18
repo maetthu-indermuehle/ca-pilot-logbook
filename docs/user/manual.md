@@ -48,7 +48,7 @@ You need a Google account. The logbook is a Google Sheet with a script attached 
 
 There are three ways. Pick the first one that is available to you.
 
-1. **Copy a ready-made template** (File > Make a copy). *Not available yet.* A shareable blank template is planned; until then use one of the other two ways.
+1. **Copy the ready-made template.** Open the [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) and click **Make a copy**. The copy keeps the attached script, so the whole logbook works in it. The template has no entries and no personal details. Then go on with section 2.2. If you prefer to control the script yourself, use one of the other two ways.
 2. **Copy the script by hand.** No tools needed, about 15 minutes:
    1. Create a new, empty Google Sheet and give it a name, for example "Pilot logbook".
    2. Open **Extensions > Apps Script**. Rename the project at the top left (for example "Pilot logbook"). Google shows this name when it asks for permission.
@@ -74,6 +74,15 @@ In this order, because later tabs use the earlier ones:
 4. **Operators and Checkouts:** the flight schools or clubs you rent from, their rental currency rule and your checkouts. See [section 10](#10-operators-and-checkouts-rental-currency).
 5. **Flights:** your flights. Old flights can be typed in, or imported (see [section 19](#19-importing-flights-from-another-logbook-for-claude-and-other-llms)). If you don't want to import every old flight, type the totals of your old logbook into the Summary tab instead (see [section 15](#15-the-summary-tab)).
 6. **Aircraft:** after the first flights, set the **Class** of every aircraft (for example Single-engine land). The passenger currency needs it.
+
+### 2.4 Updating your copy
+
+A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself. A new version of the logbook comes in one of two ways, and your flights are safe in both.
+
+1. **Update the script in your own sheet.** Open **Extensions > Apps Script**. In the repository, look at the files in `src/` that changed (the commit list on GitHub shows them), and paste the new content of each into the script file with the same name. Add files that are new, in the same way as in section 2.1. Save, reload the sheet, and click **Logbook > Set up / upgrade sheet**. The setup adds what is new and never deletes or changes your flights. It saves a backup copy of the whole sheet first.
+2. **Start from the newest template.** Make a copy of the newest template, then copy your entries over with paste values: the Flights columns you type into (not the grey calculated ones), and Settings, Pilot, Certifications, Aircraft, Operators, Checkouts, Costs and Expenses. Run **Logbook > Set up / upgrade sheet** at the end. This is more work and easier to get wrong. Use it only if the first way doesn't suit you.
+
+Whichever you choose, **File > Make a copy** first, and compare the totals on the Dashboard before and after.
 
 ## 3. Rules that are always true
 
