@@ -48,7 +48,7 @@ You need a Google account. The logbook is a Google Sheet with a script attached 
 
 There are three ways. Pick the first one that is available to you.
 
-1. **Copy a ready-made template** (File > Make a copy). *Not available yet.* A shareable blank template is planned; until then use one of the other two ways.
+1. **Copy the ready-made template.** Open the [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) and click **Make a copy**. The copy keeps the attached script, so the whole logbook works in it. The template has no entries and no personal details. Then go on with section 2.2. If you prefer to control the script yourself, use one of the other two ways.
 2. **Copy the script by hand.** No tools needed, about 15 minutes:
    1. Create a new, empty Google Sheet and give it a name, for example "Pilot logbook".
    2. Open **Extensions > Apps Script**. Rename the project at the top left (for example "Pilot logbook"). Google shows this name when it asks for permission.

@@ -1,6 +1,6 @@
 # The blank template sheet
 
-*Issue #1. Status: procedure written; the first template is made by the owner.*
+*Issue #1. Status: the first template (v1) is published.*
 
 A pilot who doesn't want to use clasp or paste script files can copy a ready-made blank sheet with **File > Make a copy**. The copy keeps the attached script, so the whole logbook works in it. This page says how the template is made, what it must look like, and how a new version is released.
 
@@ -10,6 +10,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **Never turn a real logbook into a template**, not even after deleting the rows. Copies carry version history, and the owner's own sheets hold personal data.
 - **Nothing personal inside.** The template has no flights, no pilot details, no certifications, no costs, no scans or links.
 - **The script is the repository's `src/`**, unchanged, at the commit named in the release notes below.
+- **Owned by the project account, not a person.** The template belongs to the project's own Google account, so no personal address shows in the sheet, its sharing or its locks. Make new versions there. Never share the template with a personal account as editor: the locks list their editors, and a copy would carry that over.
 - **View access, copy only.** The sharing link is "Anyone with the link can view". Nobody can edit the template, and everybody can copy it.
 
 ## Making a template (or a new version)
@@ -50,4 +51,4 @@ A pilot's copy never changes by itself, and the script in it cannot be updated f
 
 | Template | Date | Commit | Structure version | Link |
 |---|---|---|---|---|
-| (none yet) | | | | |
+| Canadian Pilot Logbook template v1 | 2026-12-18 | `ffc1638` (`src/` unchanged since) | 19 | [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) |
