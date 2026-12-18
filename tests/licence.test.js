@@ -95,9 +95,10 @@ test('Licence: the tab says the software was made with the help of AI, under the
   const ai = list.findIndex((r) => r.kind === 'heading' && /How this software was made/.test(r.text));
   const third = list.findIndex((r) => r.kind === 'heading' && /Code that comes with the logbook/.test(r.text));
   assert.ok(licence < ai && ai < third, 'the AI notice is under the licence text and before the third-party block');
-  assert.match(list[ai + 1].text, /written with the help of AI/);
+  assert.match(list[ai + 1].text, /written by the author together with AI/);
+  assert.match(list[ai + 1].text, /wrote part of the code, reviewed part of it/);
   assert.match(list[ai + 1].text, /you are responsible for your logbook/);
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  assert.ok(readme.includes('This software was written with the help of AI: Claude, by Anthropic, used through Claude Code.'));
-  assert.ok(get('LICENCE_AI_NOTICE').startsWith('This software was written with the help of AI: Claude, by Anthropic, used through Claude Code.'));
+  assert.ok(readme.includes('This software was written by the author together with AI: Claude, by Anthropic, used through Claude Code.'));
+  assert.ok(get('LICENCE_AI_NOTICE').startsWith('This software was written by the author together with AI: Claude, by Anthropic, used through Claude Code.'));
 });
