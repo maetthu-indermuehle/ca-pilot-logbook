@@ -1196,16 +1196,18 @@ function selfTestPurge_(env, t) {
   t.ok('Purge: the popup lists what was deleted', result.log.some(function (l) { return /Flights: \d+ rows deleted/.test(l); }), result.log.join(' | '));
 
   // Every entry column of every table is empty, and the calculated columns still have their formulas.
+  // One read of the values and one of the formulas per table (a call per column takes minutes).
   Object.keys(TABLES).forEach(function (table) {
     const sheet = env.sheet(table);
     const map = env.map(table);
+    const data = sheet.getRange(2, 1, sheet.getMaxRows() - 1, sheet.getMaxColumns()).getValues();
     const filled = entryColumnKeys_(table).filter(function (k) {
-      const values = sheet.getRange(2, map[k], sheet.getMaxRows() - 1, 1).getValues();
-      return values.some(function (r) { return r[0] !== ''; });
+      return data.some(function (r) { return r[map[k] - 1] !== ''; });
     });
     t.equal('Purge: ' + table + ' has no entries left', filled, []);
+    const formulas = sheet.getRange(1, 1, 1, sheet.getMaxColumns()).getFormulas()[0];
     TABLES[table].columns.filter(function (c) { return c.type === 'calc'; }).forEach(function (c) {
-      t.ok('Purge: ' + table + '.' + c.key + ' keeps its formula', sheet.getRange(1, map[c.key]).getFormula().indexOf('={"' + c.header + '"') === 0);
+      t.ok('Purge: ' + table + '.' + c.key + ' keeps its formula', formulas[map[c.key] - 1].indexOf('={"' + c.header + '"') === 0);
     });
   });
   t.equal('Purge: the Pilot tab is empty', ss.getRangeByName('Pilot_surname').getValue(), '');
