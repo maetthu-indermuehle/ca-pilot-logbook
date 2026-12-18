@@ -31,7 +31,7 @@ function exportBackup() {
 
 /**
  * Makes a backup ZIP and saves it in the "Logbook backups" folder next to the
- * spreadsheet. Returns { file, where, counts }: the Drive file, where it is,
+ * spreadsheet. Returns { file, folder, where, counts }: the Drive file, its folder, where it is,
  * and the number of rows per file name. `automatic` only changes the file name.
  */
 function exportBackup_(ss, automatic) {
@@ -48,7 +48,7 @@ function exportBackup_(ss, automatic) {
   const zip = Utilities.zip(blobs, name);
   const target = folderNextTo_(DriveApp.getFileById(ss.getId()), BACKUP_FOLDER_NAME);
   const file = target.folder.createFile(zip);
-  return { file: file, where: target.where, counts: assembled.counts };
+  return { file: file, folder: target.folder, where: target.where, counts: assembled.counts };
 }
 
 /**
@@ -310,5 +310,79 @@ function restoreWrite_(ss, parsed, lines) {
 
   (parsed.keyValues['script-memory'] || []).forEach(function (kv) {
     if (kv[0] === 'autoAdded') writeFileMeta_(ss, AUTO_ADDED_META_KEY, kv[1]);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Automatic backups
+// ---------------------------------------------------------------------------
+
+const AUTOMATIC_BACKUP_HANDLER_ = 'automaticBackup';
+const AUTOMATIC_BACKUP_PROPERTY_ = 'automaticBackup';
+
+/** 'off', 'weekly' or 'monthly': a trigger must exist for it to count (a copy of the sheet has none). */
+function automaticBackupChoice_() {
+  const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === AUTOMATIC_BACKUP_HANDLER_; });
+  if (!has) return 'off';
+  const saved = PropertiesService.getDocumentProperties().getProperty(AUTOMATIC_BACKUP_PROPERTY_);
+  return saved === 'monthly' ? 'monthly' : 'weekly';
+}
+
+/** Logbook > Backup > Automatic backups...: choose Off, Weekly or Monthly. */
+function automaticBackups() {
+  const current = automaticBackupChoice_();
+  const radio = function (value, label) {
+    return '<p><label><input type="radio" name="c" value="' + value + '"' + (current === value ? ' checked' : '') + '> ' + label + '</label></p>';
+  };
+  const html = '<div style="font:13px Arial">' +
+    '<p>The logbook saves a backup ZIP in the "' + printEscape_(BACKUP_FOLDER_NAME) + '" folder by itself, at night. ' +
+    'The newest ' + BACKUP_KEEP_AUTOMATIC + ' automatic backups are kept; older ones are moved to the Drive bin. Backups you make with Export backup now are never deleted.</p>' +
+    radio('off', 'Off') + radio('weekly', 'Weekly (Mondays)') + radio('monthly', 'Monthly (the 1st)') +
+    '<p><button id="go" onclick="save()">Save</button></p><div id="out" style="white-space:pre-wrap"></div>' +
+    '<p style="color:#555">A copy of this spreadsheet does not copy the schedule: turn it on again in the copy. ' +
+    'The first time, Google asks for one more permission (to run when you are not there).</p>' +
+    '<script>function save() {' +
+    ' var c = document.querySelector("input[name=c]:checked").value; var out = document.getElementById("out");' +
+    ' document.getElementById("go").disabled = true; out.textContent = "Saving...";' +
+    ' google.script.run.withSuccessHandler(function (t) { out.textContent = t; document.getElementById("go").disabled = false; })' +
+    '  .withFailureHandler(function (e) { out.textContent = "Not saved: " + e.message; document.getElementById("go").disabled = false; })' +
+    '  .setAutomaticBackup(c); }</script></div>';
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(html).setWidth(480).setHeight(400), 'Automatic backups');
+}
+
+/** Called by the dialog. Replaces any existing schedule and returns the text to show. */
+function setAutomaticBackup(choice) {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === AUTOMATIC_BACKUP_HANDLER_) ScriptApp.deleteTrigger(t);
+  });
+  const props = PropertiesService.getDocumentProperties();
+  if (choice === 'weekly') {
+    ScriptApp.newTrigger(AUTOMATIC_BACKUP_HANDLER_).timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(3).create();
+  } else if (choice === 'monthly') {
+    ScriptApp.newTrigger(AUTOMATIC_BACKUP_HANDLER_).timeBased().onMonthDay(1).atHour(3).create();
+  } else {
+    props.deleteProperty(AUTOMATIC_BACKUP_PROPERTY_);
+    return 'Automatic backups are off.';
+  }
+  props.setProperty(AUTOMATIC_BACKUP_PROPERTY_, choice);
+  return 'Saved: ' + choice + ' backups, around 3 a.m. (spreadsheet time zone).';
+}
+
+/** Run by the schedule: makes an automatic backup, then deletes the oldest ones beyond the limit. */
+function automaticBackup() {
+  const result = exportBackup_(SpreadsheetApp.getActiveSpreadsheet(), true);
+  backupPrune_(result.folder);
+}
+
+/** Moves the oldest automatic backups in the folder to the bin (see automaticBackupsToDelete_). */
+function backupPrune_(folder) {
+  const byName = {};
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    (byName[f.getName()] = byName[f.getName()] || []).push(f);
+  }
+  automaticBackupsToDelete_(Object.keys(byName)).forEach(function (name) {
+    byName[name].forEach(function (f) { f.setTrashed(true); });
   });
 }
