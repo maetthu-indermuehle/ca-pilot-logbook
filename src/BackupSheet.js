@@ -34,10 +34,11 @@ function exportBackup() {
  * spreadsheet. Returns { file, folder, where, counts }: the Drive file, its folder, where it is,
  * and the number of rows per file name. `automatic` only changes the file name.
  */
-function exportBackup_(ss, automatic) {
+function exportBackup_(ss, automatic, readSnapshot) {
   const zone = ss.getSpreadsheetTimeZone();
   const now = new Date();
-  const snapshot = backupSnapshot_(ss);
+  // `readSnapshot` lets the self-test hand in what it has already read (reading the sheet is the slow part).
+  const snapshot = Object.assign({}, readSnapshot || backupSnapshot_(ss));
   snapshot.created = Utilities.formatDate(now, zone, 'yyyy-MM-dd HH:mm');
   const assembled = backupAssemble_(snapshot);
   const blobs = assembled.files.map(function (f) { return Utilities.newBlob(f.text, 'text/csv', f.name); });
@@ -225,8 +226,8 @@ function backupUnzip_(base64) {
  * a table key per table, 'pilot' for the Pilot tab and 'summary' for the
  * previous totals. Used to refuse a restore into a logbook that has entries.
  */
-function restoreEntryCounts_(ss) {
-  const snapshot = backupSnapshot_(ss);
+function restoreEntryCounts_(ss, readSnapshot) {
+  const snapshot = readSnapshot || backupSnapshot_(ss);
   const counts = {};
   Object.keys(snapshot.tables).forEach(function (k) { counts[k] = nonEmptyRows_(snapshot.tables[k]).length; });
   counts.pilot = snapshot.keyValues.pilot.filter(function (r) { return r[1] !== ''; }).length +

@@ -1113,10 +1113,10 @@ function selfTestBackup_(env, t) {
   const beforeText = JSON.stringify(before);
   const flightRows = env.count('flights', 'date');
   t.ok('Backup: the logbook has entries to back up', flightRows > 0 && before.tables.aircraft.length > 0);
-  t.ok('Backup: a logbook with entries is refused for a restore', restoreBlocker_(restoreEntryCounts_(ss)) !== '');
+  t.ok('Backup: a logbook with entries is refused for a restore', restoreBlocker_(restoreEntryCounts_(ss, before)) !== '');
 
   // Export to Drive and read the ZIP back, like the dialog does.
-  const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true); });
+  const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true, before); });
   t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
   t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
   const files = backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()));
