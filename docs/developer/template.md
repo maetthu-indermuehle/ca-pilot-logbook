@@ -67,7 +67,7 @@ Open the link it prints in the browser (signed in as the project account), allow
 
 **D. GitHub.** In the repository settings:
 
-1. **Environments > New environment** `template`. Add yourself as **required reviewer** (leave "Prevent self-review" off, you are the only reviewer). Under "Deployment branches and tags" choose **Selected branches and tags** and add the tag rule `v*` and the branch rule `main` (so a run can also be started by hand from `main`).
+1. **Environments > New environment** `template`. No required reviewer (see issue #34 for why, and for an approval that would be worth having). Under "Deployment branches and tags" choose **Selected branches and tags** and add the tag rule `v*` and the branch rule `main` (so a run can also be started by hand from `main`).
 2. In that environment add the **secret** `CLASPRC_JSON` (the whole content of `~/.clasprc.json`, from `cat ~/.clasprc.json` in Cloud Shell) and the **variables** `TEMPLATE_SCRIPT_ID` (the script ID in your local `.clasp-template.json`) and `TEMPLATE_DEPLOYMENT_ID` (the ID of the API deployment, see E).
 3. **Settings > Rules > Rulesets > New tag ruleset**, target `v*`, enforcement **Active**, rule **Restrict creations**, with the repository admin role in the bypass list. Only you can then create a release tag, and only a release tag can use the environment.
 
@@ -81,11 +81,10 @@ A pilot's copy never changes by itself, and the script in it cannot be updated f
 
 The full release procedure (version, changelog, tag, GitHub release) is in the [developer guide, section 9.1](README.md#91-releasing). The template part runs on GitHub: publishing the release starts the workflow [`release-template.yml`](../../.github/workflows/release-template.yml). It needs the one-time setup above.
 
-1. **You approve the run** (the run's page on GitHub, **Review deployments**). Nothing touches the template before that.
-2. The workflow runs the tests and the personal-data check on the tagged code and checks that the tag, `LOGBOOK_VERSION` and the changelog agree.
-3. It pushes `src/` to the template (plus `executionApi` in the manifest), makes a version and moves the API deployment to it.
-4. It runs the setup in the template with `clasp run setupFromApi --nondev` and fails unless the template check says `ok: true` and `problems: []`. The setup rebuilds the About tab with the new version.
-5. It adds "Template updated to vX.Y.Z" to the release notes.
+1. The workflow runs the tests and the personal-data check on the tagged code and checks that the tag, `LOGBOOK_VERSION` and the changelog agree.
+2. It pushes `src/` to the template (plus `executionApi` in the manifest), makes a version and moves the API deployment to it.
+3. It runs the setup in the template with `clasp run setupFromApi --nondev` and fails unless the template check says `ok: true` and `problems: []`. The setup rebuilds the About tab with the new version.
+4. It adds "Template updated to vX.Y.Z" to the release notes, and writes a summary on the run page: the result of the template check, the commits and the files changed in `src/` since the previous release.
 
 If it fails, read the run's log. Fix the cause, and start the workflow again by hand (**Actions > Update the template > Run workflow**, from `main`, with the tag). Two checks stay manual and optional: the sharing is still "Anyone with the link can view" with no other account added, and a copy made from the link works.
 
