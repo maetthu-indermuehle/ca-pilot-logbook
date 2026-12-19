@@ -3,7 +3,8 @@ name: Update the template
 # Updates the blank template sheet in place when a release is published (issue #20,
 # docs/developer/template.md). It pushes src/ to the template, runs the setup there
 # through the Apps Script API and fails if the template is not blank or not on the
-# new release. The job waits for the owner's approval (environment "template").
+# new release. Only release tags (created by the owner) and main can use the environment
+# "template"; the run page shows a summary of what was put into the template.
 on:
   release:
     types: [published]
@@ -38,6 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0 # the history and the tags, for the summary
 
       - uses: actions/setup-node@v7
         with:
@@ -98,6 +100,42 @@ jobs:
           # The setup that ran must be the release that was published, not an older version.
           version="${TAG#v}"
           grep -q "release: '$version'" result.txt || { echo "The setup that ran is not release $version"; exit 1; }
+
+      - name: Summary on the run page
+        if: always()
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^" 2>/dev/null || true)
+          {
+            echo "## Template update to $TAG"
+            echo
+            if [ -f result.txt ] && grep -q "ok: true" result.txt; then
+              echo "**Result:** the setup ran in the template and the template check passed."
+            else
+              echo "**Result:** the template was not updated completely. See the failed step in the log."
+            fi
+            if [ -f result.txt ]; then
+              echo
+              echo "Template check and timing, as returned by the setup:"
+              echo
+              echo '```'
+              grep -E "ok:|release:|structureVersion:|seconds: [0-9]+,$|problems:" result.txt | sed 's/^ *//'
+              echo '```'
+            fi
+            echo
+            if [ -n "$previous" ]; then
+              echo "### Changes since $previous"
+              echo
+              git log --no-merges --format='- %s' "$previous..$TAG"
+              echo
+              echo "Files changed in \`src/\` (the code in the template):"
+              echo
+              echo '```'
+              git diff --stat "$previous" "$TAG" -- src | tail -n 30
+              echo '```'
+            else
+              echo "No earlier release tag found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Note the result in the release
         if: success()
