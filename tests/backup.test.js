@@ -316,28 +316,75 @@ test('zip names: folders from a re-zipped backup are ignored, junk files are not
   assert.strictEqual(key('.DS_Store'), '');
 });
 
-test('names: manual and automatic backups have their own file names', () => {
+test('names: manual and automatic backups have their own file names, with the logbook\'s name', () => {
   const parts = { year: 2026, month: 3, day: 7, hour: 9, minute: 5 };
-  assert.strictEqual(get('backupFileName_')(false, parts), 'Logbook backup 2026-03-07 0905.zip');
-  assert.strictEqual(get('backupFileName_')(true, parts), 'Logbook automatic backup 2026-03-07 0905.zip');
+  const name = get('backupFileName_');
+  assert.strictEqual(name(false, parts, 'My logbook'), 'Logbook backup 2026-03-07 0905 (My logbook).zip');
+  assert.strictEqual(name(true, parts, 'My logbook'), 'Logbook automatic backup 2026-03-07 0905 (My logbook).zip');
+  assert.strictEqual(name(true, parts), 'Logbook automatic backup 2026-03-07 0905.zip', 'no name: no brackets');
+  assert.strictEqual(name(true, parts, '   '), 'Logbook automatic backup 2026-03-07 0905.zip', 'a blank name counts as no name');
+  assert.strictEqual(name(true, parts, 'a/b: c (d)\n e'), 'Logbook automatic backup 2026-03-07 0905 (a b c d e).zip', 'characters Drive dislikes, brackets and line breaks become spaces');
+  const long = get('backupNamePart_')('x'.repeat(100));
+  assert.strictEqual(long.length, 60);
+  const emoji = get('backupNamePart_')('x'.repeat(59) + '\u{1F6E9}\u{FE0F} more');
+  assert.strictEqual(Array.from(emoji).length, 60, 'cut by characters');
+  assert.ok(!/[\uD800-\uDBFF]$/.test(emoji), 'never ends in half an emoji');
 });
 
-test('retention: only the oldest automatic backups beyond the limit are deleted', () => {
-  const del = (names, keep) => [...get('automaticBackupsToDelete_')(names, keep)];
-  const auto = (n) => `Logbook automatic backup 2026-01-${String(n).padStart(2, '0')} 0300.zip`;
-  const names = [1, 2, 3, 4, 5].map(auto);
-  assert.deepStrictEqual(del(names, 3), [auto(2), auto(1)]);
-  assert.deepStrictEqual(del(names, 5), []);
-  assert.deepStrictEqual(del(names, 10), []);
-  assert.deepStrictEqual(del([...names].reverse(), 3), [auto(2), auto(1)], 'the order of the list does not matter');
+test('description: it names the spreadsheet, and only our descriptions give an ID back', () => {
+  assert.strictEqual(get('backupDescription_')('abc123'), 'ca-pilot-logbook backup of spreadsheet abc123');
+  assert.strictEqual(get('backupDescriptionId_')(get('backupDescription_')('abc123')), 'abc123');
+  ['', undefined, null, 'My own note', 'backup of spreadsheet abc123'].forEach((d) => assert.strictEqual(get('backupDescriptionId_')(d), '', String(d)));
 });
 
-test('retention: manual backups, setup copies and other files are never deleted', () => {
-  const others = ['Logbook backup 2025-01-01 0300.zip', 'My logbook backup 2025-01-01 0300', 'notes.txt', 'Logbook automatic backup 2026-01-01.zip', 'Logbook automatic backup 2026-01-01 0300.zip.bak'];
-  const names = others.concat(['Logbook automatic backup 2026-02-01 0300.zip', 'Logbook automatic backup 2026-03-01 0300.zip']);
-  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(names, 1)], ['Logbook automatic backup 2026-02-01 0300.zip']);
-  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(others, 0)], []);
+test('names: the date key of an automatic backup, with or without the logbook name', () => {
+  const key = get('automaticBackupKey_');
+  assert.strictEqual(key('Logbook automatic backup 2026-03-07 0905.zip'), '2026-03-07 0905');
+  assert.strictEqual(key('Logbook automatic backup 2026-03-07 0905 (My logbook).zip'), '2026-03-07 0905');
+  ['Logbook backup 2026-03-07 0905.zip', 'Logbook automatic backup 2026-03-07.zip', 'Logbook automatic backup 2026-03-07 0905.zip.bak', 'notes.txt', ''].forEach((n) => assert.strictEqual(key(n), '', n));
+});
+
+// Files as the pruning sees them: a name and a description (the real ones also carry the Drive file).
+const own = 'sheet-own';
+const mine = (name) => ({ name, description: get('backupDescription_')(own) });
+const auto = (n, who) => `Logbook automatic backup 2026-01-${String(n).padStart(2, '0')} 0300${who ? ` (${who})` : ''}.zip`;
+const del = (files, keep, id = own) => [...get('automaticBackupsToDelete_')(files, id, keep)].map((f) => f.name);
+
+test('retention: only the oldest automatic backups of this logbook beyond the limit are deleted', () => {
+  const files = [1, 2, 3, 4, 5].map((n) => mine(auto(n, 'My logbook')));
+  assert.deepStrictEqual(del(files, 3), [auto(2, 'My logbook'), auto(1, 'My logbook')]);
+  assert.deepStrictEqual(del(files, 5), []);
+  assert.deepStrictEqual(del(files, 10), []);
+  assert.deepStrictEqual(del([...files].reverse(), 3), [auto(2, 'My logbook'), auto(1, 'My logbook')], 'the order of the list does not matter');
   assert.strictEqual(get('BACKUP_KEEP_AUTOMATIC'), 10);
+});
+
+test('retention: the newest is found by the date in the name, also when the logbook names differ (a renamed sheet)', () => {
+  const files = [mine(auto(1, 'Old name')), mine(auto(2, 'Old name')), mine(auto(3, 'New name')), mine(auto(4))];
+  assert.deepStrictEqual(del(files, 2), [auto(2, 'Old name'), auto(1, 'Old name')]);
+});
+
+test('retention: another logbook\'s backups, backups without a description, manual backups and other files are never deleted', () => {
+  const foreign = { name: auto(1, 'Other'), description: get('backupDescription_')('sheet-other') };
+  const old = { name: auto(2), description: '' };
+  const noDescription = { name: auto(3), description: undefined };
+  const manual = { name: 'Logbook backup 2025-01-01 0300.zip', description: get('backupDescription_')(own) };
+  const others = ['My logbook backup 2025-01-01 0300', 'notes.txt', 'Logbook automatic backup 2026-01-01.zip', 'Logbook automatic backup 2026-01-01 0300.zip.bak']
+    .map((name) => ({ name, description: get('backupDescription_')(own) }));
+  const safe = [foreign, old, noDescription, manual, ...others];
+  assert.deepStrictEqual(del(safe, 0), [], 'nothing of this logbook in the list: nothing to delete');
+  const withOwn = safe.concat([mine(auto(10)), mine(auto(11)), mine(auto(12))]);
+  assert.deepStrictEqual(del(withOwn, 1), [auto(11), auto(10)], 'only this logbook\'s own automatic backups are pruned');
+});
+
+test('retention: without a logbook ID nothing is deleted, and files with the same name are told apart', () => {
+  const files = [mine(auto(1)), mine(auto(2)), mine(auto(3))];
+  assert.deepStrictEqual(del(files, 0, ''), []);
+  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(files, undefined, 0)], []);
+  const twins = [mine(auto(1)), { name: auto(1), description: get('backupDescription_')('sheet-other') }, mine(auto(2))];
+  const deleted = [...get('automaticBackupsToDelete_')(twins, own, 1)];
+  assert.strictEqual(deleted.length, 1);
+  assert.strictEqual(deleted[0], twins[0], 'the entry itself comes back, so the other file with the same name stays');
 });
 
 test('backup.js defines functions and constants only (nothing runs at load time)', () => {

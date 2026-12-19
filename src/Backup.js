@@ -475,28 +475,77 @@ function backupParse_(files, schemaVersion) {
 // Automatic backups
 // ---------------------------------------------------------------------------
 
-/** Name of a backup file in Drive. `automatic` is for the ones the script makes by itself. Parts: year, month, day, hour, minute. */
-function backupFileName_(automatic, parts) {
-  const two = function (n) { return String(n).padStart(2, '0'); };
-  return 'Logbook ' + (automatic ? 'automatic backup ' : 'backup ') +
-    parts.year + '-' + two(parts.month) + '-' + two(parts.day) + ' ' + two(parts.hour) + two(parts.minute) + '.zip';
+/**
+ * The logbook's name as it appears in a backup file name: characters Drive
+ * file names dislike become spaces, runs of spaces become one, and it is cut
+ * to 60 characters. Empty when the spreadsheet has no usable name.
+ */
+function backupNamePart_(logbookName) {
+  const text = String(logbookName === undefined || logbookName === null ? '' : logbookName)
+    .replace(/[\\\/:*?"<>|()\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Cut by characters, not UTF-16 units, so an emoji is never split in half.
+  return Array.from(text).slice(0, 60).join('').trim();
 }
 
 /**
- * Which automatic backups to delete so only the newest `keep` stay. Only
- * files whose name is an automatic backup name count; manual backups and
- * anything else in the folder are never listed. The newest is found by the
- * date and time in the name, which sorts as text.
- *
- * @param {string[]} names File names in the backup folder.
- * @param {number=} keep Default BACKUP_KEEP_AUTOMATIC.
- * @return {string[]} Names to delete.
+ * Name of a backup file in Drive. `automatic` is for the ones the script makes
+ * by itself. Parts: year, month, day, hour, minute. The logbook's name goes
+ * at the end, in parentheses, so backups of two logbooks can be told apart.
  */
-function automaticBackupsToDelete_(names, keep) {
+function backupFileName_(automatic, parts, logbookName) {
+  const two = function (n) { return String(n).padStart(2, '0'); };
+  const who = backupNamePart_(logbookName);
+  return 'Logbook ' + (automatic ? 'automatic backup ' : 'backup ') +
+    parts.year + '-' + two(parts.month) + '-' + two(parts.day) + ' ' + two(parts.hour) + two(parts.minute) +
+    (who ? ' (' + who + ')' : '') + '.zip';
+}
+
+/** The start of the Drive description every backup file gets; the spreadsheet's ID follows. */
+const BACKUP_DESCRIPTION_PREFIX = 'ca-pilot-logbook backup of spreadsheet ';
+
+/** The Drive description of a backup file: it says which logbook (spreadsheet ID) made it. The pruning matches on it, so a renamed sheet or file still counts. */
+function backupDescription_(spreadsheetId) {
+  return BACKUP_DESCRIPTION_PREFIX + spreadsheetId;
+}
+
+/** The spreadsheet ID in a backup file's description; empty when the description is not one of ours (older backups have none). */
+function backupDescriptionId_(description) {
+  const text = String(description === undefined || description === null ? '' : description);
+  return text.indexOf(BACKUP_DESCRIPTION_PREFIX) === 0 ? text.slice(BACKUP_DESCRIPTION_PREFIX.length).trim() : '';
+}
+
+/** "YYYY-MM-DD HHMM" from the name of an automatic backup (with or without the logbook's name), or '' for any other name. */
+function automaticBackupKey_(name) {
+  const m = /^Logbook automatic backup (\d{4}-\d{2}-\d{2} \d{4})( \(.*\))?\.zip$/.exec(String(name));
+  return m ? m[1] : '';
+}
+
+/**
+ * Which automatic backups to delete so only the newest `keep` of this logbook
+ * stay. A file counts only when its name is an automatic backup name AND its
+ * description names this logbook's spreadsheet (`ownId`). Everything else is
+ * never listed: manual backups, the backups of another logbook in the same
+ * folder, backups made before the description existed, renamed files, other
+ * files. The newest is found by the date and time in the name, which sorts as
+ * text. Returns the entries of `files` to delete (not names, so two files with
+ * the same name are told apart).
+ *
+ * @param {{name: string, description: string}[]} files The files in the backup folder (other properties are passed through).
+ * @param {string} ownId The ID of this logbook's spreadsheet.
+ * @param {number=} keep Default BACKUP_KEEP_AUTOMATIC.
+ * @return {object[]} The entries to delete.
+ */
+function automaticBackupsToDelete_(files, ownId, keep) {
   const n = keep === undefined ? BACKUP_KEEP_AUTOMATIC : keep;
-  const own = names
-    .filter(function (name) { return /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(name); })
-    .sort()
-    .reverse();
+  if (!ownId) return [];
+  const own = files
+    .filter(function (f) { return automaticBackupKey_(f.name) !== '' && backupDescriptionId_(f.description) === ownId; })
+    .sort(function (a, b) {
+      const ka = automaticBackupKey_(a.name);
+      const kb = automaticBackupKey_(b.name);
+      return ka < kb ? 1 : ka > kb ? -1 : 0;
+    });
   return own.slice(n);
 }
