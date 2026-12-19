@@ -87,7 +87,8 @@ jobs:
           [ -n "$number" ] || { echo "No version number in: $out"; exit 1; }
           clasp redeploy "${{ vars.TEMPLATE_DEPLOYMENT_ID }}" -V "$number" -d "$TAG" | tee redeploy.txt
           # clasp prints its errors and still exits with 0: look at what it said.
-          grep -q "^Deployed " redeploy.txt || { echo "The deployment was not moved to version $number"; exit 1; }
+          # It prints "Redeployed <id> @<version>" when it worked.
+          grep -Eq " @$number\s*$" redeploy.txt || { echo "The deployment was not moved to version $number"; exit 1; }
 
       - name: Run the setup in the template and check it
         run: |
