@@ -2,6 +2,27 @@
 
 Each release has a section: what is new, what changed, and whether a backup from an older version restores cleanly. The version is `MAJOR.MINOR.PATCH`. The structure version (the sheet's layout, used by the setup and the restore) is named in each section; it often stays the same between releases.
 
+## 1.0.0 (2026-12-19)
+
+The first full release. The code is the same as in 0.10.1; what changes is the promise: from now on, every 1.x release restores every backup made with 1.x. Removing or renaming something a backup contains needs version 2.0.0.
+
+Structure version: 20.
+
+What the logbook does:
+
+- All tabs: Flights, Aircraft, Aircraft Types, Airports, Operators, Checkouts, Expenses, Certifications, Pilot, Costs, Summary, Dashboard, Charts, Settings, Print Settings, Lists, About, Licence.
+- The typing script fills in IDs, capitals, new aircraft and airports, and exchange rates.
+- The Dashboard shows totals and the status of medical, 5-year recency, recurrent training, passengers, IFR, rental currency and night rating progress, with warning windows you can set. Check every line against the CARs yourself (see the About tab).
+- The Charts tab: hours and costs per month, take-offs and landings for passengers.
+- The PDF printout of the flight pages and the records pages, in the two-page paper logbook layout.
+- Backup and restore: a ZIP of CSV files, automatic weekly or monthly backups, restore into an empty logbook, and a backup copy of the sheet before every setup and purge.
+- A blank template to copy, updated in place for every release, and checked by the release workflow.
+- The About tab explains Google's "unverified app" warning and what the script may do; the Licence tab has the MIT licence and the notices of the code that comes with it.
+
+What changed since 0.10.1: nothing in the logbook. Releases are no longer marked as test releases.
+
+Backups from 0.9.0, 0.10.0 and 0.10.1 restore into this version, and every later 1.x release keeps restoring them.
+
 ## 0.10.1 (2026-12-19)
 
 A test release: the first one that updates the blank template automatically.

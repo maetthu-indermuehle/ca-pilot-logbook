@@ -13,7 +13,10 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const root = path.join(__dirname, 'fixtures', 'backups');
 const currentMajor = get('LOGBOOK_VERSION').split('.')[0];
 const dirs = fs.readdirSync(root).filter((d) => fs.statSync(path.join(root, d)).isDirectory());
-const sameMajor = dirs.filter((d) => d.split('.')[0] === currentMajor);
+// The 0.x test releases count as part of 1.x: real logbooks have backups from 0.10.x, so every 1.x
+// release keeps restoring them (developer guide, rules for contributors).
+const majorOf = (d) => (d.split('.')[0] === '0' ? '1' : d.split('.')[0]);
+const sameMajor = dirs.filter((d) => majorOf(d) === majorOf(currentMajor + '.0'));
 const filesOf = (dir) => Object.fromEntries(fs.readdirSync(path.join(root, dir)).map((f) => [f, fs.readFileSync(path.join(root, dir, f), 'utf8')]));
 
 test('compat: there is a sample backup for the current MAJOR.MINOR release', () => {
