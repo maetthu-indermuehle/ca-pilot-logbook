@@ -2,7 +2,9 @@
 
 An open source pilot logbook for Canadian pilots, built on Google Sheets with Google Apps Script.
 
-It is meant to replace a paper logbook: one row per flight, the time entered once and every total calculated, currency and recency on a dashboard, flight costs in any currency, and a printable PDF in the classic two-page logbook layout, with page totals, totals forwarded and a signature line.
+It gives you one row per flight, the time entered once and every total calculated, currency and recency on a dashboard, flight costs in any currency, and a printable PDF in the classic two-page logbook layout, with page totals, totals forwarded and a signature line.
+
+> **New here?** Open the [demo logbook](https://docs.google.com/spreadsheets/d/1mKIrp9p7qPsuWVt0nbXgD9Lwl_cxP2VMN1tLf2OCFc8/edit) to see one with made-up flights (view only), or print the **[flyer](docs/flyer/flyer.pdf)** (PDF, one page, both sides) and hand it to your instructor, flight school or club.
 
 ## What it does
 
@@ -36,6 +38,7 @@ This logbook is not approved, endorsed or reviewed by Transport Canada. It is pr
 
 - [Quick start](docs/user/quick-start.md): install, set up and log your first flight in ten minutes.
 - [User manual](docs/user/manual.md): every tab and column, how to read the Dashboard, costs, backups, printing, upgrades, troubleshooting, and the rules for importing flights from another logbook (written for people and for LLMs).
+- [Flyer](docs/flyer/flyer.pdf): one page, both sides, to print and hand to an instructor, a flight school or another pilot.
 
 **For developers**
 
