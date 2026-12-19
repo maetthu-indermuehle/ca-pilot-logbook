@@ -1300,9 +1300,9 @@ function selfTestBackup_(env, t) {
     PILOT_SECTIONS.map(function (s) { return ss.getRangeByName(PILOT_RANGE_PREFIX + s.key).getNumRows(); }),
     PILOT_SECTIONS.map(function () { return 1; }));
   // A new copy of the template has the defaults there: put them back, so the restore has to clear them.
-  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue('Pilot: {pilot}');
-  env.sheet('costs').getRange(4, 2).setFormula('=DATE(YEAR(TODAY()),1,1)');
-  env.sheet('costs').getRange(5, 2).setFormula('=DATE(YEAR(TODAY()),12,31)');
+  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue(PRINT_TITLE_LINES[0]);
+  env.sheet('costs').getRange(4, 2).setFormula(COSTS_DEFAULT_FROM_FORMULA);
+  env.sheet('costs').getRange(5, 2).setFormula(COSTS_DEFAULT_TO_FORMULA);
   const lines = [];
   t.time('  of which: restore', function () { restoreWrite_(ss, parsed, lines); });
   env.reset();

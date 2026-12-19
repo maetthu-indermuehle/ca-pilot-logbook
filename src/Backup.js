@@ -29,6 +29,8 @@ const BACKUP_KEEP_AUTOMATIC = 10;
 const BACKUP_KEY_VALUE_FILES = ['pilot', 'settings', 'print-settings', 'costs-inputs', 'summary-previous', 'script-memory'];
 /** The [key, value] files that keep rows with an empty value: a blank there differs from the template's default. */
 const BACKUP_KEEP_BLANK_FILES = ['settings', 'print-settings', 'costs-inputs'];
+/** Settings that are never valid blank: a blank from a backup leaves the template's value. */
+const RESTORE_NEVER_BLANK_SETTINGS = ['mainCurrency'];
 /** The two Pilot sections: the file name (without .csv) and the key in PILOT_SECTIONS. */
 const BACKUP_PILOT_SECTION_FILES = { 'pilot-addresses': 'addresses', 'pilot-logbooks': 'logbooks' };
 

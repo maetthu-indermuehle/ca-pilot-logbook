@@ -320,6 +320,7 @@ function restoreWrite_(ss, parsed, lines) {
     kvs.forEach(function (kv) {
       const row = keys.indexOf(kv[0]);
       if (row === -1) return;
+      if (kv[1] === '' && RESTORE_NEVER_BLANK_SETTINGS.indexOf(kv[0]) !== -1) return;
       cells[row][0] = text(kv[1]);
       done++;
     });

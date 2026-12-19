@@ -431,6 +431,10 @@ const PRINT_RANGE_PREFIX = 'Print_';
 
 const PRINT_PLACEHOLDER_NOTE = 'Placeholders: {pilot} {licence} {from} {to} {print_date} {entries} {pages} {first_page} {last_page} {hours_range} {forwarded} {total} {filter} {spreadsheet}. Empty lines at the end are left out.';
 
+/** The Costs tab's default From and To (B4, B5): this calendar year. */
+const COSTS_DEFAULT_FROM_FORMULA = '=DATE(YEAR(TODAY()),1,1)';
+const COSTS_DEFAULT_TO_FORMULA = '=DATE(YEAR(TODAY()),12,31)';
+
 const PRINT_TITLE_LINES = [
   'Pilot: {pilot}',
   'Licence: {licence}',
