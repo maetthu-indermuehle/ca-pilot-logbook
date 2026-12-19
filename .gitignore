@@ -21,3 +21,6 @@ CLAUDE.local.md
 
 # Sample backups the compatibility test restores (made-up data)
 !tests/fixtures/backups/**/*.csv
+
+# The flyer (made-up data only, see docs/flyer/README.md)
+!docs/flyer/flyer.pdf

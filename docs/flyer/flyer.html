@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ca-pilot-logbook: a free pilot logbook for Canadian pilots</title>
+<!--
+  The flyer for instructors, flight schools and pilots (issue #32): one letter page, both sides.
+  Printed to flyer.pdf with Google Chrome, see README.md in this folder.
+  System fonts only, no scripts. The icons and the flight path are drawn here, no third-party artwork.
+-->
+<style>
+  :root {
+    --navy: #0f2340;
+    --navy2: #1c3a63;
+    --amber: #d98e04;
+    --amber-soft: #fff4dc;
+    --text: #263042;
+    --muted: #5b6577;
+    --card: #f4f6f9;
+    --line: #dde2e8;
+  }
+  @page { size: letter; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    font-size: 9.5pt; line-height: 1.36; color: var(--text);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page { width: 8.5in; height: 11in; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; }
+  .page > * { flex-shrink: 0; }
+  .page:last-child { page-break-after: auto; }
+  .wrap { padding: 0 0.55in; }
+  h1, h2, h3 { margin: 0; }
+  p { margin: 0; }
+
+  .hero {
+    position: relative; background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+    color: #fff; padding: 0.5in 0.55in 0.7in; overflow: hidden;
+  }
+  .hero svg.path { position: absolute; left: 4.1in; top: 0.08in; width: 3.85in; height: 0.6in; opacity: 0.85; }
+  .kicker { font-size: 8pt; font-weight: 700; letter-spacing: 1.4pt; text-transform: uppercase; color: var(--amber); }
+  .hero h1 { position: relative; font-size: 26pt; line-height: 1.08; letter-spacing: -0.5pt; font-weight: 800; margin-top: 0.08in; max-width: 6.4in; }
+  .hero h1 .hl { color: #f6b632; }
+  .hero .sub { position: relative; font-size: 11.5pt; color: #c9d6e8; margin-top: 0.08in; }
+  .hero .intro { position: relative; font-size: 10pt; color: #e4ebf5; margin-top: 0.12in; max-width: 6.6in; }
+
+  .shot {
+    margin: -0.45in 0.55in 0; position: relative; background: #fff;
+    border-radius: 10px; padding: 0.07in; border: 1px solid var(--line);
+  }
+  .shot img { display: block; width: 100%; border-radius: 5px; }
+  .caption { font-size: 8.3pt; color: var(--muted); margin-top: 0.06in; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.14in; margin-top: 0.16in; }
+  .tile { background: var(--card); border-radius: 10px; padding: 0.12in 0.13in; border-top: 3px solid var(--amber); }
+  .tile h3 { font-size: 10.5pt; color: var(--navy); margin: 0.06in 0 0.03in; }
+  .ico { width: 0.3in; height: 0.3in; border-radius: 50%; background: var(--navy); display: flex; align-items: center; justify-content: center; }
+  .ico svg { width: 0.17in; height: 0.17in; stroke: #f6b632; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .print-title { display: flex; align-items: baseline; gap: 0.12in; margin-top: 0.16in; }
+  .print-title h3 { font-size: 11pt; color: var(--navy); white-space: nowrap; }
+  .print-title p { color: var(--muted); }
+  .printshot { margin-top: 0.08in; border: 1px solid var(--line); border-radius: 10px; padding: 0.06in 0.2in; background: #fff; }
+  .printshot img { display: block; width: 100%; }
+
+  .spacer { flex: 1 1 auto; min-height: 0.1in; }
+  .foot { background: var(--card); border-top: 3px solid var(--amber); padding: 0.14in 0.55in 0.4in; font-size: 8.5pt; color: var(--muted); }
+  .foot b { color: var(--navy); }
+
+  /* Back */
+  .band { background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%); color: #fff; padding: 0.5in 0.55in 0.3in; display: flex; gap: 0.3in; align-items: center; position: relative; overflow: hidden; }
+  .band .left { flex: 1; position: relative; }
+  .band h1 { font-size: 30pt; font-weight: 800; letter-spacing: -0.6pt; margin-top: 0.04in; }
+  .band .needs { margin-top: 0.12in; font-size: 9pt; color: #c9d6e8; }
+  .band .needs b { color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.07in; margin-top: 0.06in; }
+  .chip { display: inline-flex; align-items: center; gap: 0.05in; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 0.03in 0.11in 0.03in 0.07in; font-size: 8.8pt; font-weight: 600; color: #fff; }
+  .chip svg { width: 0.13in; height: 0.13in; stroke: #f6b632; fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  .qrcard { position: relative; background: #fff; border-radius: 12px; padding: 0.1in; width: 1.7in; text-align: center; color: var(--navy); font-size: 8.5pt; font-weight: 700; }
+  .qrcard img { width: 1.45in; height: 1.45in; display: block; margin: 0 auto 0.04in; }
+
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.12in; margin-top: 0.2in; }
+  .step { background: var(--card); border-radius: 10px; padding: 0.1in 0.14in 0.12in; }
+  .step .n { font-size: 20pt; font-weight: 800; color: var(--amber); line-height: 1; }
+  .step h3 { font-size: 10.5pt; color: var(--navy); margin: 0.04in 0 0.03in; }
+  .step.paper { background: #fff; border: 1.5px dashed var(--line); }
+  .menu { font-weight: 650; color: var(--navy); }
+  .link { color: var(--navy2); text-decoration: none; font-weight: 600; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 8.2pt; }
+  .nw { white-space: nowrap; }
+
+  .demo { margin-top: 0.14in; background: var(--navy); color: #e4ebf5; border-radius: 12px; padding: 0.14in 0.18in; display: flex; gap: 0.2in; align-items: center; }
+  .demo h3 { color: #fff; font-size: 11pt; margin-bottom: 0.03in; }
+  .demo h3 span { color: #f6b632; }
+  .demo .text { flex: 1; }
+  .demo .url { margin: 0.05in 0; }
+  .demo .link { color: #f6b632; }
+  .demo .menu { color: #fff; }
+  .demo .qr { width: 1.08in; text-align: center; font-size: 8pt; font-weight: 700; color: #fff; }
+  .demo .qr img { width: 1.02in; height: 1.02in; display: block; background: #fff; padding: 5px; border-radius: 6px; margin-bottom: 0.03in; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="hero">
+    <svg class="path" viewBox="0 0 410 70" fill="none">
+      <circle cx="6" cy="58" r="4" fill="#f6b632"/>
+      <path d="M6 58 C 150 64, 280 48, 378 20" stroke="#f6b632" stroke-width="2.2" stroke-dasharray="6 7" stroke-linecap="round"/>
+      <g transform="translate(392 14) rotate(72)">
+        <path d="M0 -16 L2.2 -4 L15 3 L15 6 L2.2 2.4 L1.6 11 L5.5 13.6 L5.5 16 L0 14.6 L-5.5 16 L-5.5 13.6 L-1.6 11 L-2.2 2.4 L-15 6 L-15 3 L-2.2 -4 Z" fill="#ffffff"/>
+      </g>
+    </svg>
+    <div class="kicker">Free and open source</div>
+    <h1>A free pilot logbook for Canadian pilots, in <span class="hl">Google&nbsp;Sheets</span></h1>
+    <p class="sub">Open source. Your entries stay in your own Google Drive.</p>
+    <p class="intro">This logbook keeps your flights in a Google Sheet. Each flight is one row, the time is typed once, and every total is calculated. When you want a paper copy, it prints in the familiar two-page layout.</p>
+  </div>
+
+  <div class="shot">
+    <img src="images/dashboard-status.png" alt="">
+  </div>
+  <div class="wrap">
+    <p class="caption">Green means current, yellow means it expires soon, and red means it has expired or is missing. Here the club's 60-day rule for the C152 has run out. All data is made up.</p>
+
+    <div class="tiles">
+      <div class="tile">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg></div>
+        <h3>One row per flight</h3>
+        <p>It has every column of a paper logbook, plus what CAR 401.08 asks for, such as intermediate stops and flight rules. A Check column flags any row that doesn't add up.</p>
+      </div>
+      <div class="tile">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div>
+        <h3>A Dashboard that checks</h3>
+        <p>It shows the status of the medical, 5-year recency, 24-month recurrent training, passengers by day and night, IFR recency and rental currency per club and aircraft type.</p>
+      </div>
+      <div class="tile">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></div>
+        <h3>Records, costs and backups</h3>
+        <p>Licences, permits, ratings, medicals and PSTAR, with links to scans. Flight costs in any currency. Automatic weekly or monthly backups to your Drive.</p>
+      </div>
+    </div>
+
+    <div class="print-title">
+      <h3>A printout like a paper logbook</h3>
+      <p>Left and right pages, page totals, totals forwarded and a signature line, as a PDF for any printer.</p>
+    </div>
+    <div class="printshot">
+      <img src="images/printout.png" alt="">
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="foot">
+    <b>Please note.</b> Not approved, endorsed or reviewed by Transport Canada. You are responsible for your logbook and for checking your currency, recency and medical against the current CARs. The Dashboard is a help, not a legal check. Free under the MIT licence.
+  </div>
+</section>
+
+<section class="page">
+  <div class="band">
+    <div class="left">
+      <div class="kicker">Ten minutes to your first logged flight</div>
+      <h1>Quick start</h1>
+      <div class="needs"><b>What you need</b> (the Google account and Google Drive are both free):</div>
+      <div class="chips">
+        <span class="chip"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>A Google account</span>
+        <span class="chip"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Google Drive</span>
+        <span class="chip"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg>A computer for the first setup</span>
+      </div>
+    </div>
+    <div class="qrcard">
+      <img src="images/qr-template.svg" alt="">
+      Scan to make your copy
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h3>Make your copy</h3>
+        <p>Scan the QR code, or go to <a class="link mono" href="https://github.com/maetthu-indermuehle/ca-pilot-logbook"><span class="nw">github.com/maetthu-indermuehle/</span><wbr><span class="nw">ca-pilot-logbook</span></a> and click <b>blank template</b>. Then click <b>Make a copy</b>. The copy is yours and already has the script, so there is nothing to install.</p></div>
+      <div class="step"><div class="n">02</div><h3>Run the setup</h3>
+        <p>In your copy, click <span class="menu">Logbook &gt; Set up / upgrade sheet</span>. Google will warn that it "hasn't verified this app". Google shows this for every script that hasn't been through its app review. Click <b>Advanced</b>, then <b>Go to the logbook</b>, then <b>Allow</b>. The script only works in your spreadsheet and your Drive, and sends nothing anywhere else.</p></div>
+      <div class="step"><div class="n">03</div><h3>Tell it about you</h3>
+        <p>In <b>Settings</b>: your currency, home airport and the rating you are working towards. In <b>Pilot</b>: your name and date of birth, which the medical expiry needs. In <b>Certifications</b>: your permit or licence, medical and PSTAR. In <b>Operators</b>: your school or club and its rental currency rule.</p></div>
+      <div class="step"><div class="n">04</div><h3>Log your first flight</h3>
+        <p>In <b>Flights</b>, type the date in the first empty row. Then type the registration, the time once in the right column, and the take-offs and landings. The rest fills itself in.</p></div>
+      <div class="step"><div class="n">05</div><h3>Read the Dashboard</h3>
+        <p>And turn on <span class="menu">Logbook &gt; Backup &gt; Automatic backups</span>.</p></div>
+      <div class="step paper"><h3 style="margin-top: 0;">Coming from paper?</h3>
+        <p>Type your old totals into row 3 of the Summary tab, or import every old flight.</p></div>
+    </div>
+
+    <div class="demo">
+      <div class="text">
+        <h3><span>Test it first.</span> See a filled logbook</h3>
+        <p>Scan the code or open the link to see a demo logbook with 25 made-up flights, with the Dashboard, the charts and the records:</p>
+        <p class="url"><a class="link mono" href="https://docs.google.com/spreadsheets/d/1mKIrp9p7qPsuWVt0nbXgD9Lwl_cxP2VMN1tLf2OCFc8/edit">docs.google.com/spreadsheets/d/1mKIrp9p7qPsuWVt0nbXgD9Lwl_cxP2VMN1tLf2OCFc8</a></p>
+        <p>The demo is view only. To try it out, click <span class="menu">File &gt; Make a copy</span>. The copy is yours to change, and for your own logbook you start from a blank copy as in step 1.</p>
+      </div>
+      <div class="qr">
+        <img src="images/qr-demo.svg" alt="">
+        Demo logbook
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="foot">
+    <b>Help.</b> The quick start and the user manual are at <a class="link mono" href="https://github.com/maetthu-indermuehle/ca-pilot-logbook">github.com/maetthu-indermuehle/ca-pilot-logbook</a>. You can report problems and ideas there as issues.
+  </div>
+</section>
+
+</body>
+</html>
