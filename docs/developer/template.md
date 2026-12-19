@@ -9,7 +9,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **The template is generated, never edited by hand.** Make a new empty spreadsheet, push `src/` to it with clasp, and run **Logbook > Set up / upgrade sheet**. That is what "sheet as code" means for the template too. The result is a pure product of this repository at one commit.
 - **Never turn a real logbook into a template**, not even after deleting the rows. Copies carry version history, and the owner's own sheets hold personal data.
 - **Nothing personal inside.** The template has no flights, no pilot details, no certifications, no costs, no scans or links.
-- **The script is the repository's `src/`**, unchanged, at the tag named in the releases table below.
+- **The script is the repository's `src/`**, unchanged, at the release tag (the workflow pushes exactly the tagged code).
 - **Owned by the project account, not a person.** The template belongs to the project's own Google account, so no personal address shows in the sheet, its sharing or its locks. Make new versions there. Never share the template with a personal account as editor: the locks list their editors, and a copy would carry that over.
 - **The link is in the sheet too.** The About tab links to the newest template (`ABOUT_TEMPLATE_URL` in `src/About.js`), and a test checks that this is the same link as in the README and on this page. If the template is ever replaced by a new sheet, change all three in one pull request.
 - **View access, copy only.** The sharing link is "Anyone with the link can view". Nobody can edit the template, and everybody can copy it.
@@ -28,7 +28,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 4. **Check that it is blank** (the checklist below).
 5. Leave the time zone under **File > Settings** alone. Every copier sets their own (the quick start says so).
 6. **Share:** Share > General access > Anyone with the link > **Viewer**. Take the link and replace the end `/edit...` with `/copy`. Opening that link asks the visitor to make a copy straight away.
-7. Put that `/copy` link into the quick start (step 1), manual section 2.1 and the README, in one pull request, and note the version below.
+7. Put that `/copy` link into the quick start (step 1), manual section 2.1 and the README, in one pull request.
 
 ### Blank checklist
 
@@ -67,32 +67,30 @@ Open the link it prints in the browser (signed in as the project account), allow
 
 **D. GitHub.** In the repository settings:
 
-1. **Environments > New environment** `template`. Add yourself as **required reviewer** (leave "Prevent self-review" off, you are the only reviewer). Under "Deployment branches and tags" choose **Selected branches and tags** and add the tag rule `v*`.
-2. In that environment add the **secret** `CLASPRC_JSON` (the whole content of `~/.clasprc.json`, from `cat ~/.clasprc.json` in Cloud Shell) and the **variable** `TEMPLATE_SCRIPT_ID` (the script ID in your local `.clasp-template.json`).
+1. **Environments > New environment** `template`. Add yourself as **required reviewer** (leave "Prevent self-review" off, you are the only reviewer). Under "Deployment branches and tags" choose **Selected branches and tags** and add the tag rule `v*` and the branch rule `main` (so a run can also be started by hand from `main`).
+2. In that environment add the **secret** `CLASPRC_JSON` (the whole content of `~/.clasprc.json`, from `cat ~/.clasprc.json` in Cloud Shell) and the **variables** `TEMPLATE_SCRIPT_ID` (the script ID in your local `.clasp-template.json`) and `TEMPLATE_DEPLOYMENT_ID` (the ID of the API deployment, see E).
 3. **Settings > Rules > Rulesets > New tag ruleset**, target `v*`, enforcement **Active**, rule **Restrict creations**, with the repository admin role in the bypass list. Only you can then create a release tag, and only a release tag can use the environment.
 
-**E. Renewing.** The token stops working after about 6 months without use, or when the account's password is changed or access is revoked. Then repeat C and replace the secret.
+**E. API deployment.** In Cloud Shell, with a clone of the repository and a `.clasp.json` with the script ID (`rootDir` `src`), enable the **Google Drive API** and the **Google Sheets API** for the Cloud project in the console, add `"executionApi": {"access": "MYSELF"}` to `src/appsscript.json` in that clone only, and run `clasp push --force`, `clasp create-version "first"` and `clasp create-deployment --description "API"`. The ID it prints (`AKfycb...`) is `TEMPLATE_DEPLOYMENT_ID`. Check with `clasp run setupFromApi --nondev`: it should print `ok: true` and `problems: []`.
+
+**F. Renewing.** The token stops working after about 6 months without use, or when the account's password is changed or access is revoked. Then repeat C and replace the secret.
 
 ## Releasing a new version (in place)
 
 A pilot's copy never changes by itself, and the script in it cannot be updated from outside. The template, though, is **updated in place**: the same sheet and the same link get every new release, so the link in the README, the quick start and the manual never changes. Copies that are already made are not affected. How a pilot with a copy moves to a newer version: manual section 2.4.
 
-The full release procedure (version, changelog, tag, GitHub release, and the template update) is in the [developer guide, section 9.1](README.md#91-releasing). The template part is:
+The full release procedure (version, changelog, tag, GitHub release) is in the [developer guide, section 9.1](README.md#91-releasing). The template part runs on GitHub: publishing the release starts the workflow [`release-template.yml`](../../.github/workflows/release-template.yml). It needs the one-time setup above.
 
-1. Sign in with the project's Google account in clasp (`clasp login`) and push: `clasp push --force --project .clasp-template.json`.
-2. Open the template, reload, run **Logbook > Set up / upgrade sheet**. The setup is the only thing that changes the sheet's structure, and it rebuilds the About tab with the new version.
-3. Check the **blank checklist** above again, and that the **About** tab shows the new release version and "The script and the setup match."
-4. Check the sharing is still "Anyone with the link can view", and that no other account was added.
-5. Make a copy from the link as a normal user and check that it works (the quick start's first steps).
-6. Add a row to the table below (the release number links to the GitHub release), then `clasp login` with your own account again.
+1. **You approve the run** (the run's page on GitHub, **Review deployments**). Nothing touches the template before that.
+2. The workflow runs the tests and the personal-data check on the tagged code and checks that the tag, `LOGBOOK_VERSION` and the changelog agree.
+3. It pushes `src/` to the template (plus `executionApi` in the manifest), makes a version and moves the API deployment to it.
+4. It runs the setup in the template with `clasp run setupFromApi --nondev` and fails unless the template check says `ok: true` and `problems: []`. The setup rebuilds the About tab with the new version.
+5. It adds "Template updated to vX.Y.Z" to the release notes.
+
+If it fails, read the run's log. Fix the cause, and start the workflow again by hand (**Actions > Update the template > Run workflow**, from `main`, with the tag). Two checks stay manual and optional: the sharing is still "Anyone with the link can view" with no other account added, and a copy made from the link works.
 
 Release a new template version for every release, also for fixes: the template has to be the newest working logbook. A pilot who is a version behind keeps a working logbook; the setup only upgrades the structure.
 
 ## Releases
 
-The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy). What each release brings is in the [changelog](../../CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases).
-
-| Release | Date | Tag | Structure version | Notes |
-|---|---|---|---|---|
-| [0.9.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.9.0) | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |
-| [0.10.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.10.0) | 2026-12-18 | `v0.10.0` | 20 | Test release: About tab with the Google warning explained, Licence tab, setup timing. |
+The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy). What each release brings is in the [changelog](../../CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases). Every release is put into the template; the releases page lists them all.
