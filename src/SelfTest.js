@@ -1197,7 +1197,23 @@ function selfTestBackup_(env, t) {
   env.sheet('flights').getRange(3, remarksColumn).setValue('\'007, with a comma');
   ss.getRangeByName('Pilot_surname').setValue('Self-test');
   env.sheet('summary').getRange(3, 2).setValue(5);
-  const remarks = [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
+  // Two addresses, so the restore below has to make room in a section that a new template has
+  // only one row for (code review of 1.0.0, finding 4).
+  const addressSection = PILOT_SECTIONS.filter(function (s) { return s.key === 'addresses'; })[0];
+  const addressCount = function () { return nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getValues()).length; };
+  const addressesNow = addressCount();
+  if (addressesNow < 2) {
+    pilotSectionRoom_(ss, addressSection, addressesNow + 3);
+    const rows = ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getValues();
+    const free = rows.map(function (r, i) { return r.join('') === '' ? i : -1; }).filter(function (i) { return i !== -1; });
+    free.slice(0, 2 - addressesNow).forEach(function (i, k) {
+      ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').offset(i, 0, 1, 3)
+        .setValues([[new Date(2015 + k, 0, 1), (k + 2) + ' Self-test Road', 'Testville']]);
+    });
+  }
+  const addressesBacked = addressCount();
+  t.ok('Backup: the logbook has two or more addresses to back up', addressesBacked >= 2, addressesBacked + ' addresses');
+  const remarks =[env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
 
   // Empty rows are not backed up, so a gap between two entries closes up in a restore: compare without them.
   const compact = function (snapshot) {
@@ -1266,6 +1282,15 @@ function selfTestBackup_(env, t) {
   purgeEntries_(ss, { backup: false, setup: false });
   env.reset();
   t.equal('Backup: after a purge the logbook counts as empty', restoreBlocker_(restoreEntryCounts_(ss)), '');
+  // A new copy of the template has one entry row per Pilot section: shrink them to that, so the
+  // restore runs into the same small sections a pilot's fresh copy has.
+  PILOT_SECTIONS.forEach(function (section) {
+    const range = ss.getRangeByName(PILOT_RANGE_PREFIX + section.key);
+    if (range && range.getNumRows() > 1) range.getSheet().deleteRows(range.getRow() + 1, range.getNumRows() - 1);
+  });
+  t.equal('Backup: the Pilot sections are down to one row, like a new template',
+    PILOT_SECTIONS.map(function (s) { return ss.getRangeByName(PILOT_RANGE_PREFIX + s.key).getNumRows(); }),
+    PILOT_SECTIONS.map(function () { return 1; }));
   const lines = [];
   t.time('  of which: restore', function () { restoreWrite_(ss, parsed, lines); });
   env.reset();
@@ -1273,6 +1298,7 @@ function selfTestBackup_(env, t) {
   t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, selfTestBackupDiff_(before, after));
   t.equal('Backup: text that starts with "=" or "0" stays text',
     [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
+  t.equal('Backup: every address came back, with an empty row ready below', [addressCount(), ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getNumRows()], [addressesBacked, addressesBacked + 1]);
   t.ok('Backup: the restore lists the flights', lines.some(function (l) { return l.indexOf('Flights: ' + flightRows + ' rows restored') === 0; }), lines.join(' | '));
   env.recalc();
   t.ok('Backup: the restored logbook counts again', env.sheet('summary').getRange(2, 2).getValue() > 0);

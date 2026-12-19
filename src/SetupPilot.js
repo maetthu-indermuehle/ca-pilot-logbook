@@ -55,6 +55,37 @@ function pilotSectionEnd_(markers, header, maxRows) {
 }
 
 /**
+ * Makes sure a Pilot section has room for `count` entry rows: inserts rows at
+ * its end, gives them the formats and dropdowns of its last row, and moves the
+ * section's named range over them. Never removes rows. Returns false when the
+ * section has no named range.
+ */
+function pilotSectionRoom_(ss, section, count) {
+  const name = PILOT_RANGE_PREFIX + section.key;
+  const range = ss.getRangeByName(name);
+  if (!range) return false;
+  const have = range.getNumRows();
+  if (have >= count) return true;
+  const sheet = range.getSheet();
+  const column = range.getColumn();
+  const n = section.columns.length;
+  const end = range.getLastRow();
+  sheet.insertRowsAfter(end, count - have);
+  // copyTo only uses the top-left cell of the destination, so it goes row by row.
+  const last = sheet.getRange(end, column, 1, n);
+  for (let r = end + 1; r <= end + count - have; r++) {
+    const row = sheet.getRange(r, column, 1, n);
+    last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+  }
+  // Rows inserted below the last row of a range don't extend it: the named range is moved.
+  ss.getNamedRanges().filter(function (r) { return r.getName() === name; }).forEach(function (r) {
+    r.setRange(sheet.getRange(range.getRow(), column, count, n));
+  });
+  return true;
+}
+
+/**
  * Builds the Pilot tab: the fields block on top, then the sections one under
  * the other. Adds missing fields and sections, never removes rows and never
  * changes values you typed. Column A (hidden) holds the markers.
