@@ -42,6 +42,37 @@ Most of this is checked by code: in the template, the setup popup ends with a **
 - **Extensions > Apps Script**: the same files as `src/`, and no `.clasp.json` or other personal file.
 - No file in the sheet's Drive folder was added by the setup (no backup copies). The setup only makes a backup when Flights has entries.
 
+## One-time setup for the release workflow (issue #20)
+
+The release workflow ([developer guide, section 9.1](README.md#91-releasing)) pushes the code to the template and runs the setup there with the Apps Script API (`clasp run`). It needs the items below, once. All of it works in the browser and in Google Cloud Shell. **Never paste the token file anywhere except the GitHub secret** (not into an issue, a chat or the repository).
+
+**A. Google Cloud project (signed in as the project account).**
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), create a project (for example `pilot-logbook-release`), and note its **project number** (Dashboard, "Project info").
+2. **APIs & Services > Library**: enable the **Google Apps Script API**. Also turn on **Google Apps Script API** at [script.google.com/home/usersettings](https://script.google.com/home/usersettings).
+3. **APIs & Services > OAuth consent screen** (Google Auth platform): user type **External**, app name for example `Logbook release`, and the project account as support and developer contact. Then set the publishing status to **In production** (button "Publish app"). While it is in "Testing", the token expires after 7 days. Google shows the "unverified" warning when you sign in: that is expected, you are the only user.
+4. **Credentials > Create credentials > OAuth client ID**, type **Desktop app**. Download the JSON file and upload it to Cloud Shell (next step) as `client.json`.
+
+**B. Link the template's script to that project.** Open the template, **Extensions > Apps Script > Project Settings > Google Cloud Platform (GCP) Project > Change project**, paste the project number. (The project must belong to the same account.)
+
+**C. Sign in with clasp in Cloud Shell** (the Cloud Shell icon in the console, signed in as the project account):
+
+```sh
+npm install -g @google/clasp
+clasp login --creds client.json --no-localhost --extra-scopes \
+  https://www.googleapis.com/auth/spreadsheets,https://www.googleapis.com/auth/drive,https://www.googleapis.com/auth/script.scriptapp,https://www.googleapis.com/auth/script.container.ui
+```
+
+Open the link it prints in the browser (signed in as the project account), allow everything, and paste the address of the page it ends on (it may show an error page: that address is what clasp needs) back into Cloud Shell. The result is the file `~/.clasprc.json`. The four scopes are the ones the script uses (Sheets, Drive, triggers and menus); `clasp run` only works if the token has every scope the script needs. If the test run says a scope is missing, note the message: the scope is added to the list and the login repeated.
+
+**D. GitHub.** In the repository settings:
+
+1. **Environments > New environment** `template`. Add yourself as **required reviewer** (leave "Prevent self-review" off, you are the only reviewer). Under "Deployment branches and tags" choose **Selected branches and tags** and add the tag rule `v*`.
+2. In that environment add the **secret** `CLASPRC_JSON` (the whole content of `~/.clasprc.json`, from `cat ~/.clasprc.json` in Cloud Shell) and the **variable** `TEMPLATE_SCRIPT_ID` (the script ID in your local `.clasp-template.json`).
+3. **Settings > Rules > Rulesets > New tag ruleset**, target `v*`, enforcement **Active**, rule **Restrict creations**, with the repository admin role in the bypass list. Only you can then create a release tag, and only a release tag can use the environment.
+
+**E. Renewing.** The token stops working after about 6 months without use, or when the account's password is changed or access is revoked. Then repeat C and replace the secret.
+
 ## Releasing a new version (in place)
 
 A pilot's copy never changes by itself, and the script in it cannot be updated from outside. The template, though, is **updated in place**: the same sheet and the same link get every new release, so the link in the README, the quick start and the manual never changes. Copies that are already made are not affected. How a pilot with a copy moves to a newer version: manual section 2.4.
