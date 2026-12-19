@@ -20,7 +20,9 @@
 function setupSheet() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const started = Date.now();
   const result = runSetup_(ss, { backup: true });
+  const seconds = Math.round((Date.now() - started) / 1000);
 
   // Structure versions up to 4 kept the layout in the script's document
   // properties. It now lives in the file (see Layout below).
@@ -30,7 +32,10 @@ function setupSheet() {
   // The About tab is the first thing to read, with the disclaimer.
   ss.setActiveSheet(result.sheets.about);
   const changes = result.log.length ? result.log.join('\n') : 'Nothing to add. Formats, dropdowns and protection were re-applied.';
-  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes, ui.ButtonSet.OK);
+  const slowest = result.timings.slice().sort(function (x, y) { return y.seconds - x.seconds; }).slice(0, 12)
+    .map(function (t) { return '  ' + t.label + ': ' + t.seconds + ' s'; }).join('\n');
+  const timeText = '\n\nTook ' + seconds + ' seconds. The slowest parts:\n' + slowest;
+  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes + timeText, ui.ButtonSet.OK);
 }
 
 /**
@@ -39,6 +44,8 @@ function setupSheet() {
  */
 function runSetup_(ss, options) {
   namedRangeCache_ = null;
+  protectionPool_ = null;
+  setupProfile_ = {};
   const log = [];
   // How long each step took, in seconds (shown by the self-test).
   const timings = [];
@@ -100,8 +107,11 @@ function runSetup_(ss, options) {
   step('summary', function () { buildSummary_(sheets, fresh.summary, ref); });
   step('costs', function () { buildCosts_(ss, sheets, fresh.costs); });
   step('about', function () { buildAbout_(sheets, fresh.about); });
+  step('licence', function () { buildLicence_(sheets, fresh.licence); });
   step('charts', function () { buildCharts_(ss, sheets, fresh.charts); });
   step('dashboard', function () { buildDashboard_(sheets, fresh.dashboard, ref); });
+
+  step('protection cleanup', function () { removeStaleProtections_(); });
 
   step('layout and tab order', function () {
     saveLayout_(ss, sheets, maps);
@@ -110,6 +120,11 @@ function runSetup_(ss, options) {
     writeFileMeta_(ss, VERSION_META_KEY, String(SCHEMA_VERSION));
     writeFileMeta_(ss, LOGBOOK_VERSION_META_KEY, LOGBOOK_VERSION);
   });
+  // What the steps spent their time on, for the self-test report (the biggest first).
+  Object.keys(setupProfile_).sort(function (x, y) { return setupProfile_[y] - setupProfile_[x]; }).forEach(function (label) {
+    timings.push({ label: 'inside the steps, ' + label, seconds: Math.round(setupProfile_[label] * 10) / 10 });
+  });
+  setupProfile_ = null;
   return { log: log, sheets: sheets, timings: timings };
 }
 
@@ -292,18 +307,96 @@ function setNamedRange_(ss, name, range) {
   }
 }
 
-/** Removes the protections this script created on a tab, so they can be re-applied. */
+/**
+ * The setup's own protections (their description starts with PROTECTION_PREFIX), as they were
+ * when each tab's builder started: { sheetId: [{ protection, type, description, range, kept }] }.
+ * A builder calls removeOwnProtections_ first, then protectWithWarning_ or
+ * protectSheetWithWarning_ for every protection it wants. One that already exists with the
+ * same description, range and warning is kept as it is (creating a protection is slow), and
+ * removeStaleProtections_ removes the ones nobody asked for at the end of the run.
+ */
+let protectionPool_ = null;
+
+/** Time spent in parts of the steps, in seconds, by label; the self-test shows it. Null when nobody looks. */
+let setupProfile_ = null;
+
+/** Runs `fn` and adds its time to `label` in setupProfile_ (when a run keeps one). */
+function profiled_(label, fn) {
+  if (!setupProfile_) return fn();
+  const started = Date.now();
+  try {
+    return fn();
+  } finally {
+    setupProfile_[label] = (setupProfile_[label] || 0) + (Date.now() - started) / 1000;
+  }
+}
+
+/**
+ * Starts the protections of a tab: reads the ones this script made earlier. Nothing is removed
+ * here (see protectionPool_). Calling it again for the same tab, for example when a step is
+ * repeated after a temporary Google error, reads them again.
+ */
 function removeOwnProtections_(sheet) {
-  [SpreadsheetApp.ProtectionType.RANGE, SpreadsheetApp.ProtectionType.SHEET].forEach(function (type) {
-    sheet.getProtections(type).forEach(function (p) {
-      if (p.getDescription().indexOf(PROTECTION_PREFIX) === 0) p.remove();
+  profiled_('protection: read', function () {
+    if (!protectionPool_) protectionPool_ = {};
+    const entries = [];
+    [SpreadsheetApp.ProtectionType.RANGE, SpreadsheetApp.ProtectionType.SHEET].forEach(function (type) {
+      sheet.getProtections(type).forEach(function (p) {
+        const description = p.getDescription();
+        if (description.indexOf(PROTECTION_PREFIX) !== 0) return;
+        entries.push({
+          protection: p,
+          type: type,
+          description: description,
+          range: type === SpreadsheetApp.ProtectionType.RANGE ? p.getRange().getA1Notation() : '',
+          warningOnly: p.isWarningOnly(),
+          kept: false,
+        });
+      });
     });
+    protectionPool_[sheet.getSheetId()] = entries;
   });
+}
+
+/** Marks an existing protection that matches as kept, and says whether there was one. */
+function keepProtection_(sheet, type, description, range) {
+  const entries = (protectionPool_ && protectionPool_[sheet.getSheetId()]) || [];
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    if (!e.kept && e.type === type && e.description === description && e.range === range && e.warningOnly) {
+      e.kept = true;
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Protects a range with a warning only: editing is possible after a confirmation. */
 function protectWithWarning_(range, label) {
-  range.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + label);
+  profiled_('protection: keep or create', function () {
+    const description = PROTECTION_PREFIX + label;
+    if (keepProtection_(range.getSheet(), SpreadsheetApp.ProtectionType.RANGE, description, range.getA1Notation())) return;
+    range.protect().setWarningOnly(true).setDescription(description);
+  });
+}
+
+/** Protects a whole tab with a warning only. */
+function protectSheetWithWarning_(sheet, label) {
+  profiled_('protection: keep or create', function () {
+    const description = PROTECTION_PREFIX + label;
+    if (keepProtection_(sheet, SpreadsheetApp.ProtectionType.SHEET, description, '')) return;
+    sheet.protect().setWarningOnly(true).setDescription(description);
+  });
+}
+
+/** At the end of the run: removes the setup's protections that no builder asked for again. */
+function removeStaleProtections_() {
+  profiled_('protection: remove', function () {
+    Object.keys(protectionPool_ || {}).forEach(function (id) {
+      protectionPool_[id].forEach(function (e) { if (!e.kept) e.protection.remove(); });
+    });
+    protectionPool_ = null;
+  });
 }
 
 /** Header colours of the tabs that are not tables (the table columns use COLUMN_GROUPS). */

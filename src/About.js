@@ -10,8 +10,28 @@
 /** Where the docs live once the project is public. */
 const ABOUT_REPO_URL = 'https://github.com/maetthu-indermuehle/ca-pilot-logbook';
 
+/** The blank template: opening it asks for a copy straight away. The newest release is always there (docs/developer/template.md). */
+const ABOUT_TEMPLATE_URL = 'https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy';
+
 /** The one line at the top of the Dashboard. */
 const ABOUT_DASHBOARD_LINE = 'An aid only: you are responsible for your currency and your records. See the About tab.';
+
+/**
+ * The number shown before each 'step' row: it counts from 1 again after every heading, so a
+ * second list of steps does not continue the first. Rows that are not steps get 0.
+ *
+ * @param {{kind: string}[]} rows
+ * @return {number[]}
+ */
+function aboutStepNumbers_(rows) {
+  let n = 0;
+  return rows.map(function (r) {
+    if (r.kind === 'heading') n = 0;
+    if (r.kind !== 'step') return 0;
+    n += 1;
+    return n;
+  });
+}
 
 /**
  * The Version block of the About tab, as lines of text. `live` is what the script in the
@@ -58,7 +78,16 @@ function aboutRows_(version) {
     { kind: 'warningStrong', text: 'You, the pilot, alone are responsible for your logbook, for the accuracy of your entries, and for knowing whether you are current, medically fit and legally allowed to fly. Check the current CARs and your own records before every flight. Never rely on this sheet saying "Current".' },
     { kind: 'warning', text: 'The author and the contributors give no warranty of any kind and accept no liability for any loss, damage, violation or accident that results from using this logbook. It is provided "as is" under the MIT licence.' },
     { kind: 'heading', text: 'What this is' },
-    { kind: 'text', text: 'An open source pilot logbook for Canadian pilots. The Flights tab has one row per flight, with the columns of a paper logbook and what CAR 401.08 asks for. The Dashboard shows your totals, what is current and what is about to expire. The Charts tab shows how you fly and what it costs. The logbook prints as a PDF in the classic two-page logbook layout.' },
+    { kind: 'text', text: 'An open source pilot logbook for Canadian pilots. The Flights tab has one row per flight, with the columns of a paper logbook and what CAR 401.08 asks for. The Dashboard shows your totals, what is current and what is about to expire. The Charts tab shows how you fly and what it costs. The logbook prints as a PDF in the classic two-page logbook layout. It is open source under the MIT licence (see the last tab).' },
+    { kind: 'heading', text: 'Google\'s warning and what the script may do' },
+    { kind: 'text', text: 'The first time you run the logbook, Google says "Google hasn\'t verified this app". That is expected: Google shows it for every script that has not been through its app review, including the one in your copy of this logbook. Allow it like this:' },
+    { kind: 'step', text: 'Click Advanced (bottom left of the warning).' },
+    { kind: 'step', text: 'Click "Go to" and the name of this logbook.' },
+    { kind: 'step', text: 'Read the list of what the script may do, and click Allow.' },
+    { kind: 'text', text: 'What the script does with that access: it edits this spreadsheet; it creates files in your Drive, next to the spreadsheet (backup copies, backup ZIPs, PDF printouts); it runs on a schedule only if you turn on automatic backups; and it shows dialogs. It sends nothing to anyone outside your Google account. Google words the Drive and Sheets permissions broadly ("all your spreadsheets", "all your Drive files"), because the script cannot ask for less than that. It only works on this file and the folders next to it.' },
+    { kind: 'text', text: 'Every script in this logbook is open source. All of it is in the GitHub project below, so you can read it before you allow it, and compare it with the copy in your sheet (Extensions > Apps Script). You can also build the logbook yourself from the repository instead of copying the template. Then you own and control every script.' },
+    { kind: 'link', text: 'The source code on GitHub (every script, open to read)', url: ABOUT_REPO_URL },
+    { kind: 'link', text: 'Build it yourself (developer guide)', url: ABOUT_REPO_URL + '/blob/main/docs/developer/README.md' },
     { kind: 'heading', text: 'How to start' },
     { kind: 'step', text: 'Settings: set your main currency and your home airport.' },
     { kind: 'step', text: 'Pilot and Certifications: enter your name, date of birth, licence, ratings and medical.' },
@@ -69,8 +98,13 @@ function aboutRows_(version) {
     { kind: 'link', text: 'Quick start (ten minutes to your first flight)', url: ABOUT_REPO_URL + '/blob/main/docs/user/quick-start.md' },
     { kind: 'link', text: 'User manual (every tab and column)', url: ABOUT_REPO_URL + '/blob/main/docs/user/manual.md' },
     { kind: 'link', text: 'Source code, updates and issues', url: ABOUT_REPO_URL },
+    { kind: 'text', text: 'The licence of this logbook, what you may do with your copy, and the licences of the code it uses are on the last tab, Licence.' },
     { kind: 'heading', text: 'Version' },
     { kind: 'versionInfo', text: versionInfoText_({ version: LOGBOOK_VERSION, date: LOGBOOK_RELEASE_DATE, structure: version }, { version: LOGBOOK_VERSION, structure: version }) },
     { kind: 'text', text: 'The release version is the logbook as a whole and changes with every release. The structure version is the layout of the sheet and only changes when the layout does. After you update the script, run Logbook > Set up / upgrade sheet. It never deletes or changes your flights.' },
+    { kind: 'link', text: 'What is new in each version (changelog)', url: ABOUT_REPO_URL + '/blob/main/CHANGELOG.md' },
+    { kind: 'text', text: 'To move to a newer version: export a backup (Logbook > Backup > Export backup now), open the newest template, make a copy, and restore the backup in the copy (Logbook > Backup > Restore from backup...). The manual has the steps.' },
+    { kind: 'link', text: 'The newest version: open the blank template and make a copy', url: ABOUT_TEMPLATE_URL },
+    { kind: 'link', text: 'How to update your logbook (manual, section 2.4)', url: ABOUT_REPO_URL + '/blob/main/docs/user/manual.md#24-updating-your-copy' },
   ];
 }

@@ -135,46 +135,56 @@ function applyTable_(ss, table, sheets, maps, ref) {
   const group = function (x) { return COLUMN_GROUPS[x.c.group]; };
 
   // Headers: text, colour, note; calculated columns get their formula.
-  columnRuns_(items, any).forEach(function (run) {
-    const range = sheet.getRange(1, run[0].column, 1, run.length);
-    range.setValues([run.map(function (x) { return x.c.header; })]);
-    styleHeaderRow_(range, '#ffffff');
-    range.setBackgrounds([run.map(function (x) { return group(x).color; })]);
-    range.setFontStyles([run.map(function (x) { return group(x).printed ? 'normal' : 'italic'; })]);
-    range.setNotes([run.map(function (x) { return x.c.note || ''; })]);
+  profiled_('tables: headers', function () {
+    columnRuns_(items, any).forEach(function (run) {
+      const range = sheet.getRange(1, run[0].column, 1, run.length);
+      range.setValues([run.map(function (x) { return x.c.header; })]);
+      styleHeaderRow_(range, '#ffffff');
+      range.setBackgrounds([run.map(function (x) { return group(x).color; })]);
+      range.setFontStyles([run.map(function (x) { return group(x).printed ? 'normal' : 'italic'; })]);
+      range.setNotes([run.map(function (x) { return x.c.note || ''; })]);
+    });
   });
-  items.forEach(function (x) {
-    if (x.c.type === 'calc') sheet.getRange(1, x.column).setFormula(formulas[x.c.key]);
+  profiled_('tables: formulas', function () {
+    items.forEach(function (x) {
+      if (x.c.type === 'calc') sheet.getRange(1, x.column).setFormula(formulas[x.c.key]);
+    });
   });
 
   // Number formats: one call per format.
-  const byFormat = {};
-  items.forEach(function (x) {
-    const type = x.c.type === 'calc' ? (x.c.format || 'text') : x.c.type;
-    const format = NUMBER_FORMATS[type] || '@';
-    (byFormat[format] = byFormat[format] || []).push(x.letter + '2:' + x.letter + (dataRows + 1));
-  });
-  Object.keys(byFormat).forEach(function (format) {
-    sheet.getRangeList(byFormat[format]).setNumberFormat(format);
+  profiled_('tables: number formats', function () {
+    const byFormat = {};
+    items.forEach(function (x) {
+      const type = x.c.type === 'calc' ? (x.c.format || 'text') : x.c.type;
+      const format = NUMBER_FORMATS[type] || '@';
+      (byFormat[format] = byFormat[format] || []).push(x.letter + '2:' + x.letter + (dataRows + 1));
+    });
+    Object.keys(byFormat).forEach(function (format) {
+      sheet.getRangeList(byFormat[format]).setNumberFormat(format);
+    });
   });
 
   // Validation: neighbouring columns with the same kind share one range. A
   // formula written for the first column adjusts itself for the others.
-  const none = [];
-  items.forEach(function (x) {
-    if (validationKey_(x.c) === 'none') none.push(x.letter + '2:' + x.letter + (dataRows + 1));
-  });
-  if (none.length) sheet.getRangeList(none).clearDataValidations();
-  const validated = items.filter(function (x) { return validationKey_(x.c) !== 'none'; });
-  columnRuns_(validated, function (a, b) { return validationKey_(a.c) === validationKey_(b.c); }).forEach(function (run) {
-    const rule = columnValidation_(ss, run[0].c, run[0].letter, 2, sheets, maps);
-    sheet.getRange(2, run[0].column, dataRows, run.length).setDataValidation(rule);
+  profiled_('tables: validation', function () {
+    const none = [];
+    items.forEach(function (x) {
+      if (validationKey_(x.c) === 'none') none.push(x.letter + '2:' + x.letter + (dataRows + 1));
+    });
+    if (none.length) sheet.getRangeList(none).clearDataValidations();
+    const validated = items.filter(function (x) { return validationKey_(x.c) !== 'none'; });
+    columnRuns_(validated, function (a, b) { return validationKey_(a.c) === validationKey_(b.c); }).forEach(function (run) {
+      const rule = columnValidation_(ss, run[0].c, run[0].letter, 2, sheets, maps);
+      sheet.getRange(2, run[0].column, dataRows, run.length).setDataValidation(rule);
+    });
   });
 
   // Widths: neighbouring columns with the same width.
-  const widthOf = function (x) { return x.c.width || DEFAULT_WIDTHS[x.c.type] || 80; };
-  columnRuns_(items, function (a, b) { return widthOf(a) === widthOf(b); }).forEach(function (run) {
-    sheet.setColumnWidths(run[0].column, run.length, widthOf(run[0]));
+  profiled_('tables: widths', function () {
+    const widthOf = function (x) { return x.c.width || DEFAULT_WIDTHS[x.c.type] || 80; };
+    columnRuns_(items, function (a, b) { return widthOf(a) === widthOf(b); }).forEach(function (run) {
+      sheet.setColumnWidths(run[0].column, run.length, widthOf(run[0]));
+    });
   });
 
   // Protection for columns the script fills.
@@ -184,10 +194,12 @@ function applyTable_(ss, table, sheets, maps, ref) {
     }
   });
 
-  sheet.setRowHeight(1, 42);
-  sheet.setFrozenRows(1);
-  sheet.setFrozenColumns(TABLES[table].frozenColumns);
-  if (map.check) applyCheckHighlight_(sheet, map.check, dataRows);
+  profiled_('tables: row height, frozen rows, Check highlight', function () {
+    sheet.setRowHeight(1, 42);
+    sheet.setFrozenRows(1);
+    sheet.setFrozenColumns(TABLES[table].frozenColumns);
+    if (map.check) applyCheckHighlight_(sheet, map.check, dataRows);
+  });
 }
 
 /**

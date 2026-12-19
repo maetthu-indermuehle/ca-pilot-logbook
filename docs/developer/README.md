@@ -32,6 +32,7 @@ Apps Script puts all files into one global scope, so a function in one file can 
 | `Status.js` | Dashboard rules: date helpers (day numbers), medical, 5-year recency, recurrent training, passengers, IFR, rental currency, night rating progress. | No |
 | `Costs.js` | Cost rules for the Costs tab and the Dashboard cost block. | No |
 | `About.js` | The text of the About tab (disclaimer, how to start, links) as data, and the reminder line of the Dashboard. | No |
+| `Licence.js` | The text of the Licence tab: a summary, the licence text (same as `LICENSE`) and the notices of the vendored libraries, as data. | No |
 | `Charts.js` | The numbers behind the Charts tab: hours and costs per month, take-offs and landings for passengers, and the rows of each data block. | No |
 | `Logic.js` | Small pure helpers of the typing script and setup: exchange rate, ID counter, Via splitting, the automatic class rating, registration narrowing, Pilot section rows, `retry_`. | No |
 | `CustomFunctions.js` | `LOGBOOK_STATUS`, `LOGBOOK_NIGHT_RATING`, `LOGBOOK_COSTS`: turn cell values into the input of the pure rules. | Session time zone only |
@@ -175,7 +176,7 @@ A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js
    git tag -a vX.Y.Z -m "Release X.Y.Z" && git push origin vX.Y.Z
    gh release create vX.Y.Z --title "X.Y.Z" --notes-file <the changelog section> [--prerelease]
    ```
-7. Update the template in place and add a row to its releases table ([template.md](template.md)).
+7. Update the template in place and add a row to its releases table, with the release number linking to the GitHub release ([template.md](template.md)).
 8. Close or update the issues the release finishes.
 
 Automating steps 6 and 7 with a GitHub Action is issue #20.
@@ -201,6 +202,7 @@ Automating steps 6 and 7 with a GitHub Action is issue #20.
 | `print-records-layout.test.js` | Placing blocks on pages: splitting tables, the keep-together rule, summary pages. |
 | `print-draw-records.test.js` | Drawing the records pages and a full book with records, read back with pdf-lib. |
 | `about.test.js` | The About text: the disclaimer comes first and says the pilot is responsible, links, no em dashes, the tab is first. |
+| `licence.test.js` | The Licence tab text: it equals `LICENSE` and the pdf-lib licence file, every file in `src/vendor/` has a notice, the summary and the tab order. |
 | `charts.test.js` | The chart data with made-up flights: months, the rolling 90 days, costs per hour, the passenger count agreeing with the status rule, the Charts tab blocks. |
 | `manual.test.js` | The user manual matches the schema: the Flights column table (letters, headers, calculated columns), every Check message, list values and setting keys; no em dashes and no personal details. |
 
@@ -223,6 +225,7 @@ Arrays from the `vm` context belong to another realm, so compare them with `JSON
 | Move or reshape existing data | A migration in the `migrate` or `migrate rows` step (section 4.4), bump `SCHEMA_VERSION`, describe it in [sheet-setup.md](sheet-setup.md), test it on a copy with real data. |
 | Add a Print Settings row | Add it to `PRINT_SETTINGS` in `Schema.js` (key, label, default, type) and read it in `printConfig_`. Existing sheets get the default once. Add it to the Print Settings table in the manual. |
 | Change what a backup holds | Entry columns of every table, the Pilot fields and sections, Settings, Print Settings and Costs inputs are picked up from the schema by key, so a new column needs no backup change (an older backup just leaves it empty). Anything else (a new kind of stored value) needs a part in `backupSnapshot_` and `restoreWrite_`, and a new file name in `BACKUP_KEY_VALUE_FILES`. Renaming or removing a file or changing what a column means needs a new `BACKUP_FORMAT_VERSION` (older versions then refuse the backup). Test with the self-test part "Backup and restore". |
+| Add or update a vendored library | Put the file in `src/vendor/` with its licence, tell the maintainer first, describe it in `src/vendor/README.md`, and add its notice (the licence text, copied from the published package) to `LICENCE_THIRD_PARTY` in `src/Licence.js`. `licence.test.js` fails until every vendored file has a notice. |
 | Add a tab | Add it to `TABS` (with `build: true`) and to `BUILD_ORDER`, and a build function in `SetupPages.js` (called from `runSetup_`). |
 
 ## 12. Design decisions

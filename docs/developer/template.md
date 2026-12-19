@@ -11,6 +11,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 - **Nothing personal inside.** The template has no flights, no pilot details, no certifications, no costs, no scans or links.
 - **The script is the repository's `src/`**, unchanged, at the tag named in the releases table below.
 - **Owned by the project account, not a person.** The template belongs to the project's own Google account, so no personal address shows in the sheet, its sharing or its locks. Make new versions there. Never share the template with a personal account as editor: the locks list their editors, and a copy would carry that over.
+- **The link is in the sheet too.** The About tab links to the newest template (`ABOUT_TEMPLATE_URL` in `src/About.js`), and a test checks that this is the same link as in the README and on this page. If the template is ever replaced by a new sheet, change all three in one pull request.
 - **View access, copy only.** The sharing link is "Anyone with the link can view". Nobody can edit the template, and everybody can copy it.
 
 ## Making a template (or a new version)
@@ -31,7 +32,7 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 
 ### Blank checklist
 
-- The tabs are all there, in the order of `TABS` in `src/Schema.js`, and **About** is the first one.
+- The tabs are all there, in the order of `TABS` in `src/Schema.js`, **About** is the first one and **Licence** the last.
 - **Flights**, **Costs**, **Expenses**, **Certifications**, **Pilot**, **Checkouts**: no entries.
 - **Aircraft**, **Operators**, **Airports**, **Aircraft Types**: nothing but what the setup itself puts there (the lists of types and airports that ship with the script).
 - **Settings**: only the defaults. No name, no home airport.
@@ -50,14 +51,14 @@ The full release procedure (version, changelog, tag, GitHub release, and the tem
 3. Check the **blank checklist** above again, and that the **About** tab shows the new release version and "The script and the setup match."
 4. Check the sharing is still "Anyone with the link can view", and that no other account was added.
 5. Make a copy from the link as a normal user and check that it works (the quick start's first steps).
-6. Add a row to the table below, then `clasp login` with your own account again.
+6. Add a row to the table below (the release number links to the GitHub release), then `clasp login` with your own account again.
 
 Release a new template version for every release, also for fixes: the template has to be the newest working logbook. A pilot who is a version behind keeps a working logbook; the setup only upgrades the structure.
 
 ## Releases
 
-The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy).
+The template link (always the newest release): [Make a copy](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy). What each release brings is in the [changelog](../../CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases).
 
 | Release | Date | Tag | Structure version | Notes |
 |---|---|---|---|---|
-| 0.9.0 | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |
+| [0.9.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.9.0) | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |

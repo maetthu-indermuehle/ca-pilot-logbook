@@ -1,0 +1,4 @@
+﻿id,date,aircraftType,registration,pic,copilot,from,via,to,remarks,rules,seDayDual,seDayPic,seDayCopilot,seNightDual,seNightPic,seNightCopilot,meDayDual,meDayPic,meDayCopilot,meNightDual,meNightPic,meNightCopilot,xcDayDual,xcDayPic,xcDayCopilot,xcNightDual,xcNightPic,xcNightCopilot,dayTakeoffs,dayLandings,nightTakeoffs,nightLandings,imc,hood,sim,approaches,holds,instructorTime,dualReceived,groundTraining,spare1,spare2,spare3,rentalType,rentalCost,fuelCost,instructorCost,feesCost,otherCost,currency,mainCurrency,rate,costNote,notes,airTime
+1,2026-03-01,C172,C-GAAA,,,CYVR,,CYVR,"Circuits, 3 landings",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+2,2026-03-08,C172,C-GAAA,,,CYVR,,CYPK,"Zürich ""test"" line
+second line",,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

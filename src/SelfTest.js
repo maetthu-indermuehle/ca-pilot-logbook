@@ -396,6 +396,15 @@ function selfTestSetup_(env, t) {
   t.equal('Setup: tab order',
     ss.getSheets().map(function (s) { return s.getName(); }).slice(0, built.length),
     built.map(function (tab) { return tab.name; }));
+  const licence = findTab_(ss, 'licence');
+  const licenceText = licence.getRange(1, 2, licence.getMaxRows(), 1).getValues().map(function (r) { return String(r[0]); }).join('\n');
+  t.equal('Setup: the Licence tab is the last tab', ss.getSheets()[ss.getSheets().length - 1].getName(), 'Licence');
+  t.ok('Setup: the Licence tab holds the licence text and the pdf-lib notice',
+    licenceText.indexOf(LICENCE_TEXT[0]) !== -1 && licenceText.indexOf('Permission is hereby granted') !== -1 && licenceText.indexOf('pdf-lib 1.17.1') !== -1 &&
+    licenceText.indexOf(LICENCE_THIRD_PARTY[0].text[0]) !== -1);
+  t.ok('Setup: the Licence tab is protected with a warning', licence.getProtections(SpreadsheetApp.ProtectionType.SHEET).some(function (p) {
+    return p.getDescription() === PROTECTION_PREFIX + 'licence' && p.isWarningOnly();
+  }));
   t.ok('Setup: empty Sheet1 removed', !ss.getSheets().some(function (s) { return /^(Sheet|Tabelle|Feuille)1$/.test(s.getName()); }));
 
   Object.keys(TABLES).forEach(function (table) {
@@ -887,6 +896,23 @@ function selfTestSnapshot_(env) {
   return out;
 }
 
+/** The setup's protections on every tab: [{ sheet, type, description, range, warningOnly }]. */
+function selfTestProtections_(ss) {
+  const out = [];
+  ss.getSheets().forEach(function (sheet) {
+    [SpreadsheetApp.ProtectionType.RANGE, SpreadsheetApp.ProtectionType.SHEET].forEach(function (type) {
+      sheet.getProtections(type).forEach(function (p) {
+        if (p.getDescription().indexOf(PROTECTION_PREFIX) !== 0) return;
+        out.push({
+          sheet: sheet.getName(), type: String(type), description: p.getDescription(),
+          range: type === SpreadsheetApp.ProtectionType.RANGE ? p.getRange().getA1Notation() : '', warningOnly: p.isWarningOnly(),
+        });
+      });
+    });
+  });
+  return out;
+}
+
 function selfTestRerun_(env, t) {
   const ss = env.ss;
   env.recalc();
@@ -924,6 +950,7 @@ function selfTestRerun_(env, t) {
   // was a kind, which rejects it until the setup renews the dropdowns.
   selfTestOldLanguageSection_(env);
 
+  const protectionsBefore = selfTestProtections_(ss);
   const log = t.setup('  of which: setup after the move', ss).log;
   env.reset();
   t.equal('Setup after the move: nothing added', log.filter(function (l) { return /created|added|taken over/.test(l); }), []);
@@ -934,6 +961,16 @@ function selfTestRerun_(env, t) {
     if (table !== 'certifications') t.ok('Setup after the move: ' + table + ' unchanged', before[table] === after[table]);
     if (widths[table]) t.equal('Setup after the move: ' + table + ' column count', env.sheet(table).getMaxColumns(), widths[table]);
   });
+  // The setup keeps the protections that are still right and creates only the missing ones:
+  // the same protections as before, none twice (Flights and Pilot may move with their columns).
+  const protectionsAfter = selfTestProtections_(ss);
+  const names = function (list) { return list.map(function (x) { return x.sheet + '|' + x.type + '|' + x.description; }).sort(); };
+  t.equal('Setup after the move: the same protections, none twice', names(protectionsAfter), names(protectionsBefore));
+  const fixed = function (list) {
+    return list.filter(function (x) { return x.sheet !== 'Flights' && x.sheet !== 'Pilot'; })
+      .map(function (x) { return x.sheet + '|' + x.description + '|' + x.range + '|' + x.warningOnly; }).sort();
+  };
+  t.equal('Setup after the move: protected ranges of the other tabs unchanged', fixed(protectionsAfter), fixed(protectionsBefore));
   const certsAfter = env.sheet('certifications').getRange(1, 1, certRows, env.sheet('certifications').getMaxColumns()).getDisplayValues();
   t.equal('Upgrade: earlier Certifications rows unchanged', JSON.stringify(certsAfter), JSON.stringify(certsBefore));
   const moved = env.find('certifications', 'type', 'German');

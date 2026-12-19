@@ -20,14 +20,14 @@
  * Version of the sheet structure (tabs, columns, named ranges). Changes only when the
  * structure changes, and drives the migrations. Stored in the spreadsheet's document properties.
  */
-const SCHEMA_VERSION = 19;
+const SCHEMA_VERSION = 20;
 
 /**
  * Version of the logbook as a release, for people: MAJOR.MINOR.PATCH. Changes with every
  * release, including ones that leave the structure alone. Must match the top entry of
  * CHANGELOG.md (a test checks), and the git tag "v<version>". The date is the release date.
  */
-const LOGBOOK_VERSION = '0.9.0';
+const LOGBOOK_VERSION = '0.10.0';
 const LOGBOOK_RELEASE_DATE = '2026-12-18';
 
 /** Developer metadata keys used to tag tabs and columns. */
@@ -79,6 +79,7 @@ const TABS = [
   { key: 'pilot', name: 'Pilot', build: true },
   { key: 'summary', name: 'Summary', build: true },
   { key: 'lists', name: 'Lists', build: true },
+  { key: 'licence', name: 'Licence', build: true },
 ];
 
 /**
@@ -86,7 +87,7 @@ const TABS = [
  * ranges; Pilot before Certifications, because the medical expiry uses the
  * date of birth.
  */
-const BUILD_ORDER = ['lists', 'settings', 'printSettings', 'pilot', 'operators', 'aircraftTypes', 'aircraft', 'airports', 'checkouts', 'flights', 'expenses', 'certifications', 'summary', 'costs', 'charts', 'about', 'dashboard'];
+const BUILD_ORDER = ['lists', 'settings', 'printSettings', 'pilot', 'operators', 'aircraftTypes', 'aircraft', 'airports', 'checkouts', 'flights', 'expenses', 'certifications', 'summary', 'costs', 'charts', 'about', 'licence', 'dashboard'];
 
 /**
  * Header colours of the column groups. `printed: false` marks groups that

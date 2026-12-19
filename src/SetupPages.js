@@ -45,7 +45,7 @@ function buildLists_(ss, sheet, fresh, log) {
   });
   styleHeaderRow_(sheet.getRange(1, 1, 1, count), HEADER_COLORS.grey);
   sheet.setFrozenRows(1);
-  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + 'lists');
+  protectSheetWithWarning_(sheet, 'lists');
 }
 
 // ---------------------------------------------------------------------------
@@ -85,25 +85,41 @@ function buildSettingsTab_(ss, sheet, fresh, log, rows, rangePrefix, tabLabel, v
     ? sheet.getRange(2, 1, lastRow - 1, 1).getValues().map(function (r) { return r[0]; })
     : [];
 
-  rows.forEach(function (setting) {
-    let row = keys.indexOf(setting.key) + 2;
-    if (row < 2) {
-      row = sheet.getLastRow() + 1;
-      sheet.getRange(row, 1).setValue(setting.key);
-      keys.push(setting.key);
-      log.push(tabLabel + ': "' + setting.label + '" added (' + (setting.value === '' ? 'empty' : setting.value) + ').');
-      // The format must be in place before the value is written, so text such as "{pilot}" or "22" stays as typed.
-      settingValueFormat_(sheet.getRange(row, 3), setting);
-      sheet.getRange(row, 3).setValue(setting.value);
-    }
-    sheet.getRange(row, 2).setValue(setting.label);
-    sheet.getRange(row, 4).setValue(setting.note);
+  // Labels and notes are written in two calls for the whole tab (not two per setting). New rows
+  // are added one by one first: the format has to be in place before a value is written, so
+  // text such as "{pilot}" or "22" stays as typed.
+  profiled_('settings tabs: rows, formats, validation', function () {
+    const rowOf = {};
+    rows.forEach(function (setting) {
+      let row = keys.indexOf(setting.key) + 2;
+      if (row < 2) {
+        row = sheet.getLastRow() + 1;
+        sheet.getRange(row, 1).setValue(setting.key);
+        keys.push(setting.key);
+        log.push(tabLabel + ': "' + setting.label + '" added (' + (setting.value === '' ? 'empty' : setting.value) + ').');
+        settingValueFormat_(sheet.getRange(row, 3), setting);
+        sheet.getRange(row, 3).setValue(setting.value);
+      }
+      rowOf[setting.key] = row;
+    });
+    const last = Math.max.apply(null, Object.keys(rowOf).map(function (k) { return rowOf[k]; }));
+    const texts = sheet.getRange(2, 2, last - 1, 3).getValues();
+    rows.forEach(function (setting) {
+      const r = rowOf[setting.key] - 2;
+      texts[r][0] = setting.label;
+      texts[r][2] = setting.note;
+    });
+    // Column C (the values) is not touched: only B and D are written back.
+    sheet.getRange(2, 2, last - 1, 1).setValues(texts.map(function (t) { return [t[0]]; }));
+    sheet.getRange(2, 4, last - 1, 1).setValues(texts.map(function (t) { return [t[2]]; }));
 
-    const valueCell = sheet.getRange(row, 3);
-    settingValueFormat_(valueCell, setting);
-    const validation = settingValidation_(ss, setting);
-    if (validation) valueCell.setDataValidation(validation);
-    setNamedRange_(ss, rangePrefix + setting.key, valueCell);
+    rows.forEach(function (setting) {
+      const valueCell = sheet.getRange(rowOf[setting.key], 3);
+      settingValueFormat_(valueCell, setting);
+      const validation = settingValidation_(ss, setting);
+      if (validation) valueCell.setDataValidation(validation);
+      setNamedRange_(ss, rangePrefix + setting.key, valueCell);
+    });
   });
 
   sheet.setColumnWidth(2, 300);
@@ -304,7 +320,24 @@ function buildCosts_(ss, sheets, fresh) {
  * belongs to the script and is protected with a warning, like the Dashboard.
  */
 function buildAbout_(sheets, fresh) {
-  const sheet = sheets.about;
+  buildTextTab_(sheets.about, aboutRows_(SCHEMA_VERSION), 'about', fresh);
+}
+
+/**
+ * Rewrites the Licence tab (the last tab): a short summary of what the licence
+ * allows, the licence text and the notices of the code that comes with the
+ * logbook. The text is in Licence.js.
+ */
+function buildLicence_(sheets, fresh) {
+  buildTextTab_(sheets.licence, licenceRows_(), 'licence', fresh);
+}
+
+/**
+ * Writes a tab of text rows in column B (see aboutRows_ for the kinds), with a
+ * red frame around the warning rows if there are any, and protects the tab
+ * with a warning. Used by the About and Licence tabs.
+ */
+function buildTextTab_(sheet, rows, protectionKey, fresh) {
   if (fresh) sizeFreshColumns_(sheet, 2);
   if (sheet.getMaxColumns() < 2) sheet.insertColumnsAfter(sheet.getMaxColumns(), 2 - sheet.getMaxColumns());
   removeOwnProtections_(sheet);
@@ -312,8 +345,9 @@ function buildAbout_(sheets, fresh) {
   sheet.clear();
   sheet.setHiddenGridlines(true);
   sheet.setFrozenRows(0);
+  const needed = rows.length + 3;
+  if (sheet.getMaxRows() < needed) sheet.insertRowsAfter(sheet.getMaxRows(), needed - sheet.getMaxRows());
 
-  const rows = aboutRows_(SCHEMA_VERSION);
   const width = 780;
   const red = '#b3261e';
   const boxFill = '#fdecea';
@@ -321,6 +355,7 @@ function buildAbout_(sheets, fresh) {
   const heightOf = function (text, size) { return Math.max(24, Math.ceil(text.length / (size >= 12 ? 95 : 110)) * (size + 7) + 10); };
   let boxFirst = 0;
   let boxLast = 0;
+  const stepNumbers = aboutStepNumbers_(rows);
   rows.forEach(function (r, i) {
     const row = i + 2; // one empty row on top
     const cell = sheet.getRange(row, 2);
@@ -335,7 +370,7 @@ function buildAbout_(sheets, fresh) {
     if (r.kind === 'title') { size = 22; cell.setFontSize(size).setFontWeight('bold'); }
     else if (r.kind === 'subtitle') { cell.setFontColor('#555555'); }
     else if (r.kind === 'heading') { size = 13; cell.setFontSize(size).setFontWeight('bold').setBackground(HEADER_COLORS.blue); }
-    else if (r.kind === 'step') { cell.setValue((rows.slice(0, i).filter(function (x) { return x.kind === 'step'; }).length + 1) + '. ' + r.text); }
+    else if (r.kind === 'step') { cell.setValue(stepNumbers[i] + '. ' + r.text); }
     else if (r.kind === 'link') { cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(r.text).setLinkUrl(r.url).build()); }
     else if (r.kind.indexOf('warning') === 0) {
       if (!boxFirst) boxFirst = row;
@@ -347,13 +382,15 @@ function buildAbout_(sheets, fresh) {
     sheet.setRowHeight(row, r.kind === 'versionInfo' ? 5 * 18 + 10 : heightOf(r.text, size));
   });
   // The red frame around the disclaimer.
-  sheet.getRange(boxFirst, 2, boxLast - boxFirst + 1, 1)
-    .setBorder(true, true, true, true, false, false, red, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  if (boxFirst) {
+    sheet.getRange(boxFirst, 2, boxLast - boxFirst + 1, 1)
+      .setBorder(true, true, true, true, false, false, red, SpreadsheetApp.BorderStyle.SOLID_THICK);
+  }
 
   sheet.setColumnWidth(1, 24);
   sheet.setColumnWidth(2, width);
   // The whole sheet, like the Dashboard: the tab shows a lock and editing needs a confirmation.
-  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + 'about');
+  protectSheetWithWarning_(sheet, protectionKey);
 }
 
 // ---------------------------------------------------------------------------
@@ -407,7 +444,7 @@ function buildCharts_(ss, sheets, fresh) {
   });
 
   sheet.setFrozenRows(0);
-  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + 'charts');
+  protectSheetWithWarning_(sheet, 'charts');
 }
 
 /** The cells of columns `from` to `to` (1 = first column of the block) of a Charts data block, header row included. */
@@ -598,5 +635,5 @@ function buildDashboard_(sheets, fresh, ref) {
 
   // Columns: label, value, gap, item, status, valid until / done, days left / required, details.
   [190, 80, 24, 240, 110, 95, 70, 480].forEach(function (w, i) { sheet.setColumnWidth(i + 1, w); });
-  sheet.protect().setWarningOnly(true).setDescription(PROTECTION_PREFIX + 'dashboard');
+  protectSheetWithWarning_(sheet, 'dashboard');
 }

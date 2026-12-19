@@ -60,7 +60,9 @@ There are three ways. Pick the first one that is available to you.
 ### 2.2 First run
 
 1. Reload the spreadsheet. A **Logbook** menu appears next to Help after a few seconds.
-2. Click **Logbook > Set up / upgrade sheet**. Google asks you to authorise the script the first time. The script is yours, so Google may warn that it "hasn't verified this app". Choose **Advanced**, then **Go to (your project name)**, and allow it. The script needs to edit this spreadsheet, create backup copies in your Drive and show messages.
+2. Click **Logbook > Set up / upgrade sheet**. Google asks you to authorise the script the first time, and may say that it "hasn't verified this app". That is expected: Google shows it for every script that has not been through its app review, including the one in your copy. Choose **Advanced**, then **Go to (the logbook's name)**, read the list and click **Allow**.
+
+   What the script does with that access: it edits this spreadsheet, creates files in your Drive next to it (backup copies, backup ZIPs and PDF printouts, in folders called "Logbook backups" and "Logbook printouts"), runs on a schedule only if you turn on automatic backups, and shows dialogs. It sends nothing outside your Google account. Google words the Drive and Sheets permissions broadly ("all your spreadsheets", "all your Drive files"), because a script cannot ask for less. Every script is open source in the [GitHub project](https://github.com/maetthu-indermuehle/ca-pilot-logbook), so you can read it before you allow it and compare it with the copy in your sheet (**Extensions > Apps Script**). The **About** tab says the same.
 3. Wait a minute or two. The setup builds all tabs and shows a popup with what it did.
 4. Check the spreadsheet's time zone under **File > Settings**. Dates are read in that time zone, so set it to where you live.
 
@@ -77,10 +79,14 @@ In this order, because later tabs use the earlier ones:
 
 ### 2.4 Updating your copy
 
-A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself. A new version of the logbook comes in one of two ways, and your flights are safe in both.
+A copy of the template (or a sheet you set up yourself) keeps the script it was made with. It never updates by itself.
+
+**Which version do I have, and what is new?** The **About** tab shows the release version of your logbook, the structure version, and when you last ran the setup. The newest release and what it brings are listed in the [changelog](https://github.com/maetthu-indermuehle/ca-pilot-logbook/blob/main/CHANGELOG.md) and on the [releases page](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases). The [blank template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) is always the newest release. If your version is lower than the newest one, read what is new, and update if a change is worth it to you. A logbook that is a version behind keeps working.
+
+A new version of the logbook comes in one of two ways, and your flights are safe in both.
 
 1. **Update the script in your own sheet.** Open **Extensions > Apps Script**. In the repository, look at the files in `src/` that changed (the commit list on GitHub shows them), and paste the new content of each into the script file with the same name. Add files that are new, in the same way as in section 2.1. Save, reload the sheet, and click **Logbook > Set up / upgrade sheet**. The setup adds what is new and never deletes or changes your flights. It saves a backup copy of the whole sheet first.
-2. **Start from the newest template and restore your backup.** In your old logbook run **Logbook > Backup > Export backup now** and download the ZIP. Make a copy of the newest template (an empty logbook), run **Logbook > Backup > Restore from backup...** in it and choose the ZIP ([section 17](#17-backups-and-restoring)). All your entries, settings and pilot details come over, and the setup runs at the end. A backup from an older version works too: columns that are new stay empty. This needs the Backup menu in the old logbook; if it isn't there, use the first way once to get it.
+2. **Start from the newest template and restore your backup.** In your old logbook run **Logbook > Backup > Export backup now** and download the ZIP. Make a copy of the [newest template](https://docs.google.com/spreadsheets/d/1P8rjdwit78zzFAmSXrvLV_UcXRVXbJv1daLlDciHMrs/copy) (an empty logbook), run **Logbook > Backup > Restore from backup...** in it and choose the ZIP ([section 17](#17-backups-and-restoring)). All your entries, settings and pilot details come over, and the setup runs at the end. A backup from an older version works too: columns that are new stay empty. This needs the Backup menu in the old logbook; if it isn't there, use the first way once to get it.
 
 Whichever you choose, **File > Make a copy** first, and compare the totals on the Dashboard before and after.
 
@@ -119,6 +125,7 @@ The first tab, **About**, holds the disclaimer: this logbook is a record-keeping
 | Pilot | Your name, date of birth, address history and earlier logbooks | You |
 | Summary | Yearly totals, with a row for the totals of an earlier logbook | The script (row 3 is yours) |
 | Lists | The dropdown values and the live exchange rates | The script. Never write. |
+| Licence | What you may do with your copy, in short, the full licence text and the licences of the code that comes with the logbook | The script |
 
 The **Print Settings** tab holds the choices for the PDF printout (section 18).
 
