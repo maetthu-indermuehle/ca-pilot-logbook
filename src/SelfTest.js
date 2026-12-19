@@ -1217,6 +1217,10 @@ function selfTestBackup_(env, t) {
   if (!nonEmptyRows_(logbooksRange.getValues()).length) logbooksRange.offset(0, 0, 1, 2).setValues([['1', new Date(2010, 0, 1)]]);
   const logbooksBacked = nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'logbooks').getValues()).length;
   t.ok('Backup: the logbook has two or more addresses to back up', addressesBacked >= 2, addressesBacked + ' addresses');
+  // Settings the pilot cleared on purpose must come back blank, not as the template's default
+  // (code review of 1.0.0, finding 10): a blank title line and no Costs date limits.
+  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue('');
+  env.sheet('costs').getRange(4, 2, 2, 1).clearContent();
   const remarks = [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
 
   // Empty rows are not backed up, so a gap between two entries closes up in a restore: compare without them.
@@ -1295,6 +1299,10 @@ function selfTestBackup_(env, t) {
   t.equal('Backup: the Pilot sections are down to one row',
     PILOT_SECTIONS.map(function (s) { return ss.getRangeByName(PILOT_RANGE_PREFIX + s.key).getNumRows(); }),
     PILOT_SECTIONS.map(function () { return 1; }));
+  // A new copy of the template has the defaults there: put them back, so the restore has to clear them.
+  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue('Pilot: {pilot}');
+  env.sheet('costs').getRange(4, 2).setFormula('=DATE(YEAR(TODAY()),1,1)');
+  env.sheet('costs').getRange(5, 2).setFormula('=DATE(YEAR(TODAY()),12,31)');
   const lines = [];
   t.time('  of which: restore', function () { restoreWrite_(ss, parsed, lines); });
   env.reset();
@@ -1304,6 +1312,11 @@ function selfTestBackup_(env, t) {
     [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
   t.equal('Backup: every logbook history row came back', nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'logbooks').getValues()).length, logbooksBacked);
   t.equal('Backup: every address came back, with an empty row ready below', [addressCount(), ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getNumRows()], [addressesBacked, addressesBacked + 1]);
+  t.equal('Backup: settings cleared on purpose come back blank (title line 1, Costs From and To)',
+    [ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').getValue()]
+      .concat(env.sheet('costs').getRange(4, 2, 2, 1).getFormulas().map(function (r) { return r[0]; }))
+      .concat(env.sheet('costs').getRange(4, 2, 2, 1).getValues().map(function (r) { return r[0]; })),
+    ['', '', '', '', '']);
   t.ok('Backup: the restore lists the flights', lines.some(function (l) { return l.indexOf('Flights: ' + flightRows + ' rows restored') === 0; }), lines.join(' | '));
   env.recalc();
   t.ok('Backup: the restored logbook counts again', env.sheet('summary').getRange(2, 2).getValue() > 0);

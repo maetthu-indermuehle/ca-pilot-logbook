@@ -27,6 +27,8 @@ const BACKUP_KEEP_AUTOMATIC = 10;
 
 /** The files that hold key and value rows (not a table with columns). Each has the header "key,value". */
 const BACKUP_KEY_VALUE_FILES = ['pilot', 'settings', 'print-settings', 'costs-inputs', 'summary-previous', 'script-memory'];
+/** The [key, value] files that keep rows with an empty value: a blank there differs from the template's default. */
+const BACKUP_KEEP_BLANK_FILES = ['settings', 'print-settings', 'costs-inputs'];
 /** The two Pilot sections: the file name (without .csv) and the key in PILOT_SECTIONS. */
 const BACKUP_PILOT_SECTION_FILES = { 'pilot-addresses': 'addresses', 'pilot-logbooks': 'logbooks' };
 
@@ -308,8 +310,15 @@ function backupAssemble_(snapshot) {
     add(file + '.csv', section.columns.map(function (c) { return c.key; }), (snapshot.pilotSections || {})[key] || []);
   });
   BACKUP_KEY_VALUE_FILES.forEach(function (file) {
-    // Rows without a value are left out too: an empty setting is the same as no row.
-    const rows = ((snapshot.keyValues || {})[file] || []).filter(function (r) { return r[1] !== '' && r[1] !== null && r[1] !== undefined; });
+    // Settings keep their empty rows: a setting the pilot cleared on purpose (a blank title line,
+    // no Costs date limits) must come back blank, not as the template's default. A row that is
+    // missing means "not known when the backup was made" and keeps the default (code review of
+    // 1.0.0, finding 10). In the other files an empty value is the same as no row.
+    const keepBlank = BACKUP_KEEP_BLANK_FILES.indexOf(file) !== -1;
+    const rows = ((snapshot.keyValues || {})[file] || []).filter(function (r) {
+      if (r[1] === null || r[1] === undefined) return false;
+      return keepBlank || r[1] !== '';
+    });
     add(file + '.csv', ['key', 'value'], rows);
   });
   files.unshift({
