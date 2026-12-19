@@ -362,9 +362,12 @@ function checkBackup_(files, schemaVersion) {
       // The info file says how many rows each file had. A file that had rows and is gone
       // means the ZIP lost it (a partial extract, a hand-edited ZIP): restoring would quietly
       // drop those entries. A file with no rows, or one an older backup didn't list, is fine.
-      if (info.counts[name] > 0) {
-        errors.push('The backup has no ' + name + ', but it says ' + info.counts[name] +
-          ' rows were saved there. The backup is incomplete: use the original ZIP file.');
+      // A damaged count (not a number) is treated as rows, the safe side.
+      const n = info.counts[name];
+      if (n !== undefined && n !== 0) {
+        errors.push('The backup has no ' + name + ', but its info file says it held ' +
+          (isNaN(n) ? 'rows' : n + (n === 1 ? ' row' : ' rows')) +
+          '. The backup is incomplete. Use the original ZIP file, or an older backup.');
       } else {
         warnings.push('The backup has no ' + name + ', so that part stays empty.');
       }
