@@ -1,0 +1,102 @@
+name: Update the template
+
+# Updates the blank template sheet in place when a release is published (issue #20,
+# docs/developer/template.md). It pushes src/ to the template, runs the setup there
+# through the Apps Script API and fails if the template is not blank or not on the
+# new release. The job waits for the owner's approval (environment "template").
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to put into the template, for example v0.10.0'
+        required: true
+
+# Never two updates of the template at once.
+concurrency:
+  group: template
+  cancel-in-progress: false
+
+permissions:
+  contents: write # only to add the result to the release notes
+
+jobs:
+  template:
+    name: Update the template
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: template
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tests and personal data check
+        run: |
+          node --test
+          scripts/check-personal-data.sh
+
+      - name: The tag matches the code and the changelog
+        run: |
+          version=$(sed -n "s/^const LOGBOOK_VERSION = '\(.*\)';/\1/p" src/Schema.js)
+          [ "$TAG" = "v$version" ] || { echo "Tag $TAG, but LOGBOOK_VERSION is $version"; exit 1; }
+          grep -q "^## $version (" CHANGELOG.md || { echo "No changelog section for $version"; exit 1; }
+
+      - name: Build the folder to push
+        # The manifest of the repository stays as it is. Only the template gets "executionApi"
+        # (access: only the owner), which `clasp run` needs.
+        run: |
+          mkdir build
+          cp -R src/. build/
+          python3 - <<'PY'
+          import json
+          p = 'build/appsscript.json'
+          d = json.load(open(p))
+          d['executionApi'] = {'access': 'MYSELF'}
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          echo '{"scriptId":"${{ vars.TEMPLATE_SCRIPT_ID }}","rootDir":"build"}' > .clasp.json
+
+      - name: Install clasp and sign in
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          npm install -g @google/clasp@3.4.1
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Push the code and move the deployment to it
+        run: |
+          clasp push --force
+          out=$(clasp create-version "$TAG")
+          echo "$out"
+          number=$(echo "$out" | sed -n 's/^Created version \([0-9][0-9]*\).*/\1/p')
+          [ -n "$number" ] || { echo "No version number in: $out"; exit 1; }
+          clasp redeploy "${{ vars.TEMPLATE_DEPLOYMENT_ID }}" -V "$number" -d "$TAG"
+
+      - name: Run the setup in the template and check it
+        run: |
+          clasp run setupFromApi --nondev | tee result.txt
+          grep -q "ok: true" result.txt
+          grep -q "problems: \[\]" result.txt
+
+      - name: Note the result in the release
+        if: success()
+        run: |
+          notes=$(gh release view "$TAG" --json body --jq .body)
+          gh release edit "$TAG" --notes "$notes
+
+          Template updated to $TAG: the setup ran and the template check passed."
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Remove the sign-in
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"
