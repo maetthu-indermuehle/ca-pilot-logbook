@@ -508,7 +508,7 @@ The ZIP holds one plain CSV file per tab (flights, aircraft, aircraft types, air
 1. Start with an **empty** logbook: a new copy of the template, or your own logbook after **Logbook > Developer > Purge all entries...** (the purge saves a backup copy first). A restore into a logbook that already has entries is refused. There is no merging or overwriting.
 2. Run **Logbook > Backup > Restore from backup...**, choose the ZIP (download it from Drive first if it is not on your computer) and click **Restore**. It takes a few minutes. Keep the window open.
 3. The logbook checks the whole file before it writes anything. If something is wrong, it says what, and nothing is changed. A ZIP that is missing a file with entries in it (for example after unpacking and zipping it again by hand) is refused too, so that no entries are lost unnoticed. Use the original ZIP, or an older backup.
-4. Your Settings, Print Settings and Costs inputs are replaced by the values in the backup. At the end the setup runs, which also brings an older backup up to date. Columns that did not exist when the backup was made stay empty. Columns this version does not know are skipped and listed.
+4. Your Settings, Print Settings and Costs inputs are replaced by the values in the backup. A setting you left blank comes back blank. At the end the setup runs, which also brings an older backup up to date. Columns that did not exist when the backup was made stay empty. Columns this version does not know are skipped and listed.
 
 A restore from a backup made with a **newer** logbook version is refused: update the script first.
 

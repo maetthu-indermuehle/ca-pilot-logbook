@@ -133,7 +133,7 @@ test('assemble: rows are counted, empty rows dropped, and the counts are in the 
   const r = get('backupAssemble_')({
     schemaVersion: 19, created: '2026-12-18 10:30', spreadsheetName: 'My logbook',
     tables: { flights: [row(1, '2026-03-01', 'C-GAAA'), row('', '', ''), row(2, '2026-03-02', 'C-GBBB')] },
-    keyValues: { settings: [['mainCurrency', 'CAD'], ['homeAirport', ''], ['defaultPilot', 'SELF']] },
+    keyValues: { settings: [['mainCurrency', 'CAD'], ['defaultPilot', 'SELF']] },
   });
   assert.strictEqual(r.counts['flights.csv'], 2);
   assert.strictEqual(r.counts['settings.csv'], 2);
@@ -148,6 +148,31 @@ test('assemble: rows are counted, empty rows dropped, and the counts are in the 
   const named = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
   assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).errors), []);
   assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).warnings), []);
+});
+
+test('assemble: a blank setting is kept (it differs from the default), a blank Pilot field or total is left out', () => {
+  const r = get('backupAssemble_')({
+    schemaVersion: 19, created: 'x', spreadsheetName: 'x',
+    keyValues: {
+      settings: [['mainCurrency', 'CAD'], ['homeAirport', '']],
+      'print-settings': [['titleLine1', ''], ['rowsPerPage', 22]],
+      'costs-inputs': [['displayCurrency', 'CAD'], ['from', ''], ['to', '']],
+      pilot: [['surname', 'Example'], ['givenNames', '']],
+      'summary-previous': [['Total', '']],
+    },
+  });
+  const files = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
+  assert.deepStrictEqual(csvParse(files['settings.csv']), [['key', 'value'], ['mainCurrency', 'CAD'], ['homeAirport', '']]);
+  assert.deepStrictEqual(csvParse(files['print-settings.csv']), [['key', 'value'], ['titleLine1', ''], ['rowsPerPage', '22']]);
+  assert.deepStrictEqual(csvParse(files['costs-inputs.csv']), [['key', 'value'], ['displayCurrency', 'CAD'], ['from', ''], ['to', '']]);
+  assert.deepStrictEqual(csvParse(files['pilot.csv']), [['key', 'value'], ['surname', 'Example']]);
+  assert.deepStrictEqual(csvParse(files['summary-previous.csv']), [['key', 'value']]);
+  assert.strictEqual(r.counts['print-settings.csv'], 2);
+  // It reads back as a blank, so the restore writes a blank (a missing row keeps the default instead).
+  const parsed = plain(get('backupParse_')(files, 19));
+  assert.deepStrictEqual(parsed.errors, []);
+  assert.deepStrictEqual(parsed.keyValues['print-settings'], [['titleLine1', ''], ['rowsPerPage', '22']]);
+  assert.deepStrictEqual(parsed.keyValues['costs-inputs'], [['displayCurrency', 'CAD'], ['from', ''], ['to', '']]);
 });
 
 test('assemble: written values read back to the same values (flights, with a date and a comma)', () => {

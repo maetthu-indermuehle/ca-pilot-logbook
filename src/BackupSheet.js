@@ -312,17 +312,19 @@ function restoreWrite_(ss, parsed, lines) {
     const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3);
     const keys = range.getValues().map(function (r) { return r[0]; });
     const column = sheet.getRange(2, 3, keys.length, 1);
-    const cells = column.getFormulas().map(function (r) { return [r[0]]; });
-    const current = column.getValues();
+    // Start from what is there (a formula stays a formula), then put in the backup's values.
+    // A blank value from the backup is written too: the pilot cleared that setting on purpose.
+    const formulas = column.getFormulas();
+    const cells = column.getValues().map(function (r, i) { return [formulas[i][0] !== '' ? formulas[i][0] : r[0]]; });
     let done = 0;
     kvs.forEach(function (kv) {
       const row = keys.indexOf(kv[0]);
       if (row === -1) return;
+      if (kv[1] === '' && RESTORE_NEVER_BLANK_SETTINGS.indexOf(kv[0]) !== -1) return;
       cells[row][0] = text(kv[1]);
       done++;
     });
-    // Rows with a formula keep it; the others get their value (all in one call).
-    column.setValues(cells.map(function (c, i) { return [c[0] === '' ? current[i][0] : c[0]]; }));
+    column.setValues(cells);
     lines.push(tabByKey_(pair[1]).name + ': ' + done + ' of ' + kvs.length + ' values restored.');
   });
 

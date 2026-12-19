@@ -260,8 +260,8 @@ function buildCosts_(ss, sheets, fresh) {
   sheet.getRange(3, 1, 3, 1).setValues([['Display currency'], ['From'], ['To']]).setFontWeight('bold').setBackground(HEADER_COLORS.blue);
   if (fresh) {
     sheet.getRange(3, 2).setValue(String(ss.getRangeByName('Settings_mainCurrency').getValue()).trim().toUpperCase());
-    sheet.getRange(4, 2).setFormula('=DATE(YEAR(TODAY()),1,1)');
-    sheet.getRange(5, 2).setFormula('=DATE(YEAR(TODAY()),12,31)');
+    sheet.getRange(4, 2).setFormula(COSTS_DEFAULT_FROM_FORMULA);
+    sheet.getRange(5, 2).setFormula(COSTS_DEFAULT_TO_FORMULA);
   }
   sheet.getRange(3, 2).setDataValidation(SpreadsheetApp.newDataValidation()
     .requireValueInRange(ss.getRangeByName('List_currencies'), true).setAllowInvalid(true).build())
