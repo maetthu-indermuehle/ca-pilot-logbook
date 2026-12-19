@@ -200,6 +200,14 @@ test('check: a good backup has no errors', () => {
   assert.ok(r.warnings.some((w) => /no aircraft\.csv/.test(w)), 'a missing file is a warning, not an error');
 });
 
+test('check: a missing file that the info says had rows stops the restore; with 0 rows it is only a warning', () => {
+  const text = info({ counts: { 'flights.csv': 2, 'aircraft.csv': 1, 'airports.csv': 0 } });
+  const r = get('checkBackup_')({ 'backup-info.csv': text, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /no aircraft\.csv, but it says 1 rows/.test(e)), plain(r.errors).join(' | '));
+  assert.ok(!r.errors.some((e) => /airports\.csv/.test(e)), 'a file listed with 0 rows is not an error');
+  assert.ok(r.warnings.some((w) => /no airports\.csv/.test(w)));
+});
+
 test('check: a zip without the info file is not a logbook backup', () => {
   const r = get('checkBackup_')({ 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
   assert.match(r.errors[0], /not a logbook backup/);

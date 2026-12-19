@@ -44,6 +44,19 @@ for (const dir of sameMajor) {
   });
 }
 
+for (const dir of sameMajor) {
+  test('compat: the sample backup of release ' + dir + ' is refused when a file with rows is taken out of it', () => {
+    const files = filesOf(dir);
+    const info = plain(get('backupInfoParse_')(files['backup-info.csv']));
+    for (const file of Object.keys(info.counts).filter((f) => info.counts[f] > 0)) {
+      const partial = Object.assign({}, files);
+      delete partial[file];
+      const r = plain(get('checkBackup_')(partial, get('SCHEMA_VERSION')));
+      assert.ok(r.errors.some((e) => e.indexOf('no ' + file + ',') >= 0), dir + ' without ' + file + ' must be an error');
+    }
+  });
+}
+
 test('compat: the sample backup has entries (a fixture of empty files would prove nothing)', () => {
   for (const dir of sameMajor) {
     const info = plain(get('backupInfoParse_')(filesOf(dir)['backup-info.csv']));
