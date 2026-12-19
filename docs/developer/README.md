@@ -42,7 +42,7 @@ Apps Script puts all files into one global scope, so a function in one file can 
 | `SetupPages.js` | Lists, Settings, Summary, Costs and Dashboard. | Yes |
 | `Migrations.js` | Upgrades of existing data (Total column, language rows, address country). | Yes |
 | `OnEdit.js` | The typing script (`onEdit` simple trigger). | Yes |
-| `Backup.js` | The backup format: CSV writer and parser, cell rules, file list, building a backup from values, reading and checking one (`backupParse_`), file names, which automatic backups to delete. Format version `BACKUP_FORMAT_VERSION`. | No |
+| `Backup.js` | The backup format: CSV writer and parser, cell rules, file list, building a backup from values, reading and checking one (`backupParse_`), file names and descriptions, which automatic backups of a logbook to delete. Format version `BACKUP_FORMAT_VERSION`. | No |
 | `BackupSheet.js` | Logbook > Backup: reading the sheet into a snapshot, ZIP and Drive, the export, restore and automatic backup dialogs, the trigger, writing a restore. | Yes |
 | `Purge.js` | Logbook > Developer > Purge all entries. | Yes |
 | `SelfTest.js` | Logbook > Developer > Run self-test, on a throwaway spreadsheet. | Yes |

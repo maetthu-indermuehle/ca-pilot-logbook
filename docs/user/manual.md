@@ -495,13 +495,13 @@ Your logbook is a legal record. Keep more than one copy.
 
 ### Backup files (export and restore)
 
-**Logbook > Backup > Export backup now** saves one ZIP in the **Logbook backups** folder, named "Logbook backup YYYY-MM-DD HHMM.zip". The dialog shows how many rows each tab has and gives you a **Download** link, so you can keep a copy outside Google.
+**Logbook > Backup > Export backup now** saves one ZIP in the **Logbook backups** folder, named "Logbook backup YYYY-MM-DD HHMM (name of your spreadsheet).zip". The name of the spreadsheet is in the file name so you can tell the backups of two logbooks apart. The dialog shows how many rows each tab has and gives you a **Download** link, so you can keep a copy outside Google.
 
 The ZIP holds one plain CSV file per tab (flights, aircraft, aircraft types, airports, operators, checkouts, expenses, certifications), the Pilot tab, your Settings, Print Settings, Costs inputs, the previous totals of the Summary tab, and `backup-info.csv` (version, date, row count per file). Calculated columns are not saved, because they are recomputed. Dates are written as YYYY-MM-DD. The CSV files open in Excel and any text editor, so your data stays readable without this logbook.
 
 **The backup holds your personal details and your flights in plain text. Keep it somewhere private.**
 
-**Logbook > Backup > Automatic backups...** lets you choose Off, Weekly (Mondays) or Monthly (the 1st). The logbook then saves a "Logbook automatic backup ..." ZIP around 3 a.m. and keeps the newest 10; older ones go to the Drive bin. Backups you make by hand are never deleted. The first time, Google asks for one more permission (to run when you are not there). A copy of the spreadsheet does not copy the schedule: turn it on again in the copy.
+**Logbook > Backup > Automatic backups...** lets you choose Off, Weekly (Mondays) or Monthly (the 1st). The logbook then saves a "Logbook automatic backup ..." ZIP around 3 a.m. and keeps the newest 10 of this logbook; older ones go to the Drive bin. Each automatic backup says in its Drive description which spreadsheet made it, and only those are ever deleted: backups you make by hand, the backups of another logbook in the same folder, and backups made before version 1.0.1 (which have no such description) are never deleted. Delete old ones yourself if you no longer need them. The first time, Google asks for one more permission (to run when you are not there). A copy of the spreadsheet does not copy the schedule: turn it on again in the copy.
 
 **Restoring from a backup file:**
 
