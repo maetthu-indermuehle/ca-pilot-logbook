@@ -32,6 +32,8 @@ A pilot who doesn't want to use clasp or paste script files can copy a ready-mad
 
 ### Blank checklist
 
+Most of this is checked by code: in the template, the setup popup ends with a **Template check** (`templateProblems_` in `src/Template.js`): the release and structure version in the file, the tabs and their order, no entries in the tables, the Pilot tab and the Summary, the Settings and Print Settings at their defaults, and no protection twice or from someone else. The self-test runs the same check on a freshly set up spreadsheet. Version history and sharing can't be read from code.
+
 - The tabs are all there, in the order of `TABS` in `src/Schema.js`, **About** is the first one and **Licence** the last.
 - **Flights**, **Costs**, **Expenses**, **Certifications**, **Pilot**, **Checkouts**: no entries.
 - **Aircraft**, **Operators**, **Airports**, **Aircraft Types**: nothing but what the setup itself puts there (the lists of types and airports that ship with the script).

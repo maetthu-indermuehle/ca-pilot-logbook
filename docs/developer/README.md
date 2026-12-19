@@ -46,6 +46,7 @@ Apps Script puts all files into one global scope, so a function in one file can 
 | `BackupSheet.js` | Logbook > Backup: reading the sheet into a snapshot, ZIP and Drive, the export, restore and automatic backup dialogs, the trigger, writing a restore. | Yes |
 | `Purge.js` | Logbook > Developer > Purge all entries. | Yes |
 | `SelfTest.js` | Logbook > Developer > Run self-test, on a throwaway spreadsheet. | Yes |
+| `Template.js` | The blank template: `setupFromApi` (the setup without a popup, for the release workflow) and the template check (`templateProblems_`), also shown in the setup popup in the template. | Yes |
 | `PrintFormats.js` | The printed layout as data: pages, columns, groups, widths (`printFormat_`). | No |
 | `PrintLogic.js` | The printout's rules: settings with defaults, choosing entries, pages and totals, number and date formats, placeholders, text the PDF font can show, the sheets and their order, the print instructions. | No |
 | `PrintRecordsText.js` | The reference texts (CAR 401.08, AIM 4.1 and its rounding table) with their sources and check date. | No |
@@ -179,7 +180,7 @@ A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js
 7. Update the template in place and add a row to its releases table, with the release number linking to the GitHub release ([template.md](template.md)).
 8. Close or update the issues the release finishes.
 
-Automating steps 6 and 7 with a GitHub Action is issue #20.
+**Template automation (issue #20, decided 2026-12-19).** The template update in step 7 is to run fully on GitHub, without a local development environment, so that work can also be done from issues and pull requests alone. When the owner publishes a release, a workflow waits for the owner's approval, then pushes `src/` to the template with clasp, runs the setup there with `clasp run setupFromApi` (the Apps Script API), and fails if the template check finds a problem. The workflow holds a clasp token of the project account. That is acceptable because the account owns nothing but the template; the token sits in a GitHub environment that only `v*` tags can use, which only the owner creates, and every run needs the owner's approval. So the template, which every new pilot copies, never changes without a step the owner takes. The "make a copy" test and the version history check are not automated (they can't be read from code, and the copy has always worked). Until the workflow exists, step 7 stays manual; the setup popup in the template already shows the template check.
 
 **Never edit the structure of a sheet by hand.** Change the schema and run the setup. Reading data from a sheet is fine.
 
