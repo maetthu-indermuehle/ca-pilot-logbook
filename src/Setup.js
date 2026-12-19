@@ -35,7 +35,9 @@ function setupSheet() {
   const slowest = result.timings.slice().sort(function (x, y) { return y.seconds - x.seconds; }).slice(0, 12)
     .map(function (t) { return '  ' + t.label + ': ' + t.seconds + ' s'; }).join('\n');
   const timeText = '\n\nTook ' + seconds + ' seconds. The slowest parts:\n' + slowest;
-  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes + timeText, ui.ButtonSet.OK);
+  // In the template itself, also check that it is still blank (see Template.js).
+  const templateText = isTemplate_(ss) ? '\n\n' + templateCheckText_(templateProblems_(ss)) : '';
+  ui.alert('Logbook setup (release ' + LOGBOOK_VERSION + ', structure version ' + SCHEMA_VERSION + ')', changes + templateText + timeText, ui.ButtonSet.OK);
 }
 
 /**

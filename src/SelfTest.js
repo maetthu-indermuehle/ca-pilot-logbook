@@ -390,6 +390,8 @@ function selfTestEnv_(ss, zone, t) {
 function selfTestSetup_(env, t) {
   const ss = env.ss;
   t.setup('  of which: setup run', ss);
+  // A freshly set up spreadsheet is exactly what the template must be.
+  t.equal('Setup: a new logbook passes the template check', templateProblems_(ss), []);
 
   const built = TABS.filter(function (tab) { return tab.build; });
   t.ok('Setup: every planned tab exists', built.every(function (tab) { return findTab_(ss, tab.key); }));
