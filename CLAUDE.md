@@ -38,4 +38,8 @@ Documentation: `docs/user/` for pilots (`quick-start.md`, `manual.md`), `docs/de
 
 ## Next steps
 
-Work is tracked in the GitHub issues. `main` is protected: every change goes through a pull request from a branch, and the checks must pass first: `node --test` and `scripts/check-personal-data.sh` (emails, phone numbers and local paths; it runs in GitHub Actions on every pull request, and you can run it locally). The script can't find names, so still read the diff for personal details. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.
+Work is tracked in the GitHub issues.
+
+**Branches.** `main` is what gets released. `develop` collects finished work before it goes into `main`. Both are protected: every change goes through a pull request, and the checks must pass first. One branch per issue, with a pull request into `develop`. An AI assistant may merge its own pull requests into `develop` once the checks pass and a review found nothing blocking, but **never merges into `main`**: the maintainer reviews the pull request from `develop` into `main`, runs the full self-test (Everything), merges it with a merge commit (so `main` keeps one commit per issue) and releases. Every pull request into `develop` says what still needs a check in Google.
+
+The checks: `node --test` and `scripts/check-personal-data.sh` (emails, phone numbers and local paths; it runs in GitHub Actions on every pull request, and you can run it locally). The script can't find names, so still read the diff for personal details. Done so far: the sheet structure and setup script, the typing script, Dashboard, Charts, Costs, Summary, the PDF printout (flight pages, records pages, yearly summary), self-test and purge.
