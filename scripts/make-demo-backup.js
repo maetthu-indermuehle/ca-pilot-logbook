@@ -69,6 +69,7 @@ const flights = [
   flight('2026-09-12', 'C-GDEX', 'pic', 1.3, 2, 'First flight with a passenger', { passenger: 'Passenger' }),
   flight('2026-10-03', 'C-GDEX', 'pic', 2.0, 2, 'Cross-country with a passenger', { via: 'CYCD', xc: true, passenger: 'Passenger' }),
   flight('2026-10-24', 'C-GDEX', 'dual', 1.2, 5, 'Night rating: night circuits', { night: true }),
+  flight('2026-10-25', 'C-FEXA', 'pic', 1.0, 4, 'Local flight, circuits'),
   flight('2026-11-14', 'C-GDEX', 'dual', 2.2, 2, 'Night rating: night cross-country', { via: 'CYCW', night: true, xc: true }),
   flight('2026-11-28', 'C-GDEX', 'dual', 1.0, 1, 'Night rating: instrument flying', { hood: 1.0 }),
   flight('2026-12-05', 'C-GDEX', 'pic', 1.1, 3, 'Local flight with a passenger', { passenger: 'Passenger' }),
