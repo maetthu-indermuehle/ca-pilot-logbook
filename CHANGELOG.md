@@ -2,6 +2,22 @@
 
 Each release has a section: what is new, what changed, and whether a backup from an older version restores cleanly. The version is `MAJOR.MINOR.PATCH`. The structure version (the sheet's layout, used by the setup and the restore) is named in each section; it often stays the same between releases.
 
+## 0.10.1 (2026-12-19)
+
+A test release: the first one that updates the blank template automatically.
+
+Structure version: 20.
+
+What is new:
+
+- **Template check:** in the blank template, the setup popup ends with a check that the template is still blank and on the new release (no entries, Settings at their defaults, the tabs in order, no protection twice). The self-test runs the same check on a fresh logbook.
+- **Release workflow** (for the project, not for pilots): publishing a release updates the template on GitHub after the owner approves it, and fails if the template check finds a problem.
+- A privacy page (`docs/privacy.md`).
+
+What changed for pilots: nothing. Copies of the logbook behave as in 0.10.0.
+
+Backups from 0.9.0 and 0.10.0 restore into this version.
+
 ## 0.10.0 (2026-12-18)
 
 Structure version: 20.
