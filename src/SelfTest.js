@@ -3,8 +3,9 @@
  *
  * Tests what Node can't: the setup on a real spreadsheet, what Google Sheets
  * calculates, the typing script and the Dashboard inputs. It works on a
- * throwaway spreadsheet in the same Drive folder as this one, never on this
- * spreadsheet itself:
+ * throwaway spreadsheet, never on this spreadsheet itself. The throwaway
+ * spreadsheet gets a folder of its own (next to this spreadsheet), so the
+ * backups, printouts and copies the test makes never mix with real ones:
  *
  * 1. runs the setup on an empty spreadsheet;
  * 2. types test rows (by calling the typing script on them) and checks the
@@ -23,8 +24,8 @@
  *
  * A small dialog starts each part separately, so each one is its own script
  * run with its own 6-minute limit, and shows how long each took. On success
- * the throwaway spreadsheet is deleted (moved to the trash). On a failure it
- * is kept, and the report links to it.
+ * the throwaway folder with the spreadsheet is deleted (moved to the trash).
+ * On a failure it is kept, and the report links to it.
  *
  * Not covered: the LOGBOOK_STATUS cell itself (a custom function only works
  * in the spreadsheet its script belongs to), and how things look.
@@ -117,9 +118,10 @@ function selfTestStart(keys) {
   const own = SpreadsheetApp.getActiveSpreadsheet();
   const ss = SpreadsheetApp.create('ca-pilot-logbook self-test ' + stamp);
   ss.setSpreadsheetTimeZone(zone);
-  const where = selfTestPlace_(ss, own);
+  const place = selfTestPlace_(ss, own, stamp);
   return {
-    where: where,
+    where: place.where,
+    folderId: place.folderId,
     id: ss.getId(),
     url: ss.getUrl(),
     zone: zone,
@@ -134,22 +136,69 @@ function selfTestStart(keys) {
   };
 }
 
+/** The name of the throwaway folder of one self-test run. The guard in the backup part relies on the prefix. */
+const SELF_TEST_FOLDER_PREFIX = 'ca-pilot-logbook self-test folder ';
+
+function selfTestFolderName_(stamp) {
+  return SELF_TEST_FOLDER_PREFIX + stamp;
+}
+
+/** True for the name of a throwaway folder made by selfTestFolderName_. */
+function isSelfTestFolderName_(name) {
+  return String(name).indexOf(SELF_TEST_FOLDER_PREFIX) === 0;
+}
+
 /**
- * Moves the throwaway spreadsheet into the folder of this spreadsheet, so My
- * Drive stays clean. Stays in My Drive if that folder can't be used (for
- * example a folder shared without edit rights). Returns the folder name.
+ * Puts the throwaway spreadsheet into a new folder of its own, next to this
+ * spreadsheet, so My Drive stays clean and, more important, everything the
+ * test saves ("Logbook backups", "Logbook printouts", copies made by the
+ * setup) lands in that folder and never beside a real logbook's files. The
+ * folder is made in My Drive if the folder of this spreadsheet can't be used
+ * (for example a folder shared without edit rights). Returns
+ * { where, folderId }: the name of the folder it was made in, and its id.
  */
-function selfTestPlace_(ss, own) {
-  if (!own) return 'My Drive';
-  try {
-    const parents = DriveApp.getFileById(own.getId()).getParents();
-    if (!parents.hasNext()) return 'My Drive';
-    const folder = parents.next();
-    DriveApp.getFileById(ss.getId()).moveTo(folder);
-    return folder.getName();
-  } catch (e) {
-    return 'My Drive (this spreadsheet\'s folder could not be used)';
+function selfTestPlace_(ss, own, stamp) {
+  const name = selfTestFolderName_(stamp);
+  let parent = null;
+  let where = 'My Drive';
+  if (own) {
+    try {
+      const parents = DriveApp.getFileById(own.getId()).getParents();
+      if (parents.hasNext()) {
+        parent = parents.next();
+        where = parent.getName();
+      }
+    } catch (e) {
+      parent = null;
+    }
   }
+  let folder;
+  try {
+    folder = parent ? parent.createFolder(name) : DriveApp.createFolder(name);
+  } catch (e) {
+    folder = DriveApp.createFolder(name);
+    where = 'My Drive (this spreadsheet\'s folder could not be used)';
+  }
+  DriveApp.getFileById(ss.getId()).moveTo(folder);
+  return { where: where, folderId: folder.getId() };
+}
+
+/**
+ * True when `folder` (for example "Logbook backups") sits inside the
+ * throwaway folder of this self-test run: the throwaway spreadsheet's own
+ * parent, which must be a folder made by selfTestFolderName_. The backup
+ * part checks this before it prunes, so it can never delete real backups.
+ */
+function selfTestOwnsFolder_(ss, folder) {
+  const own = DriveApp.getFileById(ss.getId()).getParents();
+  if (!own.hasNext()) return false;
+  const home = own.next();
+  if (!isSelfTestFolderName_(home.getName())) return false;
+  const up = folder.getParents();
+  while (up.hasNext()) {
+    if (up.next().getId() === home.getId()) return true;
+  }
+  return false;
 }
 
 /** Called by the dialog: runs one part. Returns the state with its results. */
@@ -176,7 +225,7 @@ function selfTestPart(state, index) {
 
 /**
  * Called by the dialog at the end, also after a part failed to finish.
- * Deletes the throwaway spreadsheet on success. Returns the report text.
+ * Deletes the throwaway spreadsheet and its folder on success. Returns the report text.
  */
 function selfTestFinish(state, error) {
   const t = checks_(state);
@@ -187,9 +236,10 @@ function selfTestFinish(state, error) {
   let where;
   if (t.failures.length === 0) {
     DriveApp.getFileById(state.id).setTrashed(true);
-    where = 'The throwaway spreadsheet was moved to the trash.';
+    if (state.folderId) DriveApp.getFolderById(state.folderId).setTrashed(true);
+    where = 'The throwaway spreadsheet and its folder were moved to the trash.';
   } else {
-    where = 'The throwaway spreadsheet was kept for checking, in "' + state.where + '":\n' + state.url;
+    where = 'The throwaway spreadsheet and its folder were kept for checking, in "' + state.where + '":\n' + state.url;
   }
   const lines = [t.passed + ' passed, ' + t.failures.length + ' failed, ' + t.warnings.length + ' warnings.'];
   if (state.skipped && state.skipped.length) lines.push('PARTIAL RUN. Not run: ' + state.skipped.join('; ') + '. Run "Everything" before a merge.');
@@ -1175,21 +1225,28 @@ function selfTestBackup_(env, t) {
   t.equal('Backup: the flights are all in it', parsed.tables.flights.rows.length, flightRows);
 
   // Pruning keeps manual backups and removes only automatic ones beyond the limit.
+  // It only runs in the throwaway folder of this self-test: pruning a folder that
+  // also holds a real logbook's backups would delete them (code review of 1.0.0, finding 1).
   const folder = result.folder;
-  const extra = [];
-  const keep = 2;
-  for (let i = 0; i < keep + 2; i++) {
-    extra.push(folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300.zip', 'x'));
+  const isolated = selfTestOwnsFolder_(ss, folder);
+  t.ok('Backup: the backup folder is inside the self-test\'s own folder (the pruning is skipped otherwise)', isolated, 'the pruning was skipped, so no real backup was touched');
+  if (isolated) {
+    const extra = [];
+    const keep = 2;
+    for (let i = 0; i < keep + 2; i++) {
+      extra.push(folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300.zip', 'x'));
+    }
+    const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
+    t.time('  of which: prune', function () { backupPrune_(folder, keep); });
+    const left = [];
+    const it = folder.getFiles();
+    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push(f.getName()); }
+    t.equal('Backup: only the newest ' + keep + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, keep);
+    t.ok('Backup: the manual backup is kept', left.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
+    t.ok('Backup: the newest automatic backup is kept', left.indexOf(result.file.getName()) !== -1);
+    extra.concat([manual]).forEach(function (f) { f.setTrashed(true); });
   }
-  const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
-  t.time('  of which: prune', function () { backupPrune_(folder, keep); });
-  const left = [];
-  const it = folder.getFiles();
-  while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push(f.getName()); }
-  t.equal('Backup: only the newest ' + keep + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, keep);
-  t.ok('Backup: the manual backup is kept', left.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
-  t.ok('Backup: the newest automatic backup is kept', left.indexOf(result.file.getName()) !== -1);
-  extra.concat([manual, result.file]).forEach(function (f) { f.setTrashed(true); });
+  result.file.setTrashed(true);
 
   // Purge, restore, and compare everything the backup holds.
   purgeEntries_(ss, { backup: false, setup: false });

@@ -209,7 +209,7 @@ A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js
 
 Arrays from the `vm` context belong to another realm, so compare them with `JSON.parse(JSON.stringify(x))` or spread them first.
 
-**Self-test in the sheet** ([`SelfTest.js`](../../src/SelfTest.js)) covers what Node can't: it creates a throwaway spreadsheet next to the logbook and runs the setup, calls the typing script with test rows, reads what Sheets calculated, runs the setup again after moving a column, and purges. A small dialog lets you choose the parts to run (quick choices such as Printout, or tick parts yourself; the parts they need are added) and starts each part separately, so each has its own 6-minute limit, and reports timings. Run Everything before a merge. A failed run keeps the throwaway file and links to it. Details: [sheet-setup.md](sheet-setup.md#tests).
+**Self-test in the sheet** ([`SelfTest.js`](../../src/SelfTest.js)) covers what Node can't: it creates a throwaway spreadsheet in a folder of its own next to the logbook, so nothing it saves mixes with real files, and runs the setup, calls the typing script with test rows, reads what Sheets calculated, runs the setup again after moving a column, and purges. A small dialog lets you choose the parts to run (quick choices such as Printout, or tick parts yourself; the parts they need are added) and starts each part separately, so each has its own 6-minute limit, and reports timings. Run Everything before a merge. A failed run keeps the throwaway file and folder and links to the file. Details: [sheet-setup.md](sheet-setup.md#tests).
 
 ## 11. How to change things
 
