@@ -254,6 +254,15 @@ function restoreWrite_(ss, parsed, lines) {
     return typeof value === 'string' && value.charAt(0) === '=' ? '\'' + value : value;
   };
 
+  // Room first, before any entry is written. A new template has one entry row in the address
+  // history, so a backup with two addresses used to stop the restore half way, after the
+  // tables were already written (code review of 1.0.0, finding 4). One empty row stays
+  // below the entries, the way the typing script keeps one ready.
+  PILOT_SECTIONS.forEach(function (section) {
+    const rows = parsed.sections[section.key] || [];
+    if (rows.length) pilotSectionRoom_(ss, section, rows.length + 1);
+  });
+
   backupTables_().forEach(function (t) {
     const data = parsed.tables[t.key];
     if (!data || !data.rows.length) return;
