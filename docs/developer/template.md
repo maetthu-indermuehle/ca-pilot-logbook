@@ -62,3 +62,4 @@ The template link (always the newest release): [Make a copy](https://docs.google
 | Release | Date | Tag | Structure version | Notes |
 |---|---|---|---|---|
 | [0.9.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.9.0) | 2026-12-18 | `v0.9.0` | 19 | Test release: first with a version number. Not announced. |
+| [0.10.0](https://github.com/maetthu-indermuehle/ca-pilot-logbook/releases/tag/v0.10.0) | 2026-12-18 | `v0.10.0` | 20 | Test release: About tab with the Google warning explained, Licence tab, setup timing. |
