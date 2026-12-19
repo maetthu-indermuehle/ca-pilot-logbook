@@ -407,7 +407,9 @@ function backupPrune_(folder, ownId, keep) {
   const it = folder.getFiles();
   while (it.hasNext()) {
     const f = it.next();
-    files.push({ name: f.getName(), description: f.getDescription(), file: f });
+    const name = f.getName();
+    // Only automatic backup names can be pruned, so only they need the (slower) description.
+    if (automaticBackupKey_(name) !== '') files.push({ name: name, description: f.getDescription(), file: f });
   }
   automaticBackupsToDelete_(files, ownId, keep).forEach(function (x) { x.file.setTrashed(true); });
 }

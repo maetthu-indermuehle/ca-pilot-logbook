@@ -1242,10 +1242,11 @@ function selfTestBackup_(env, t) {
     }
     const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
     manual.setDescription(ownDescription);
-    // Automatic backups the pruning must leave alone: another logbook's, and an older one without a description.
+    // Automatic backups the pruning must leave alone: another logbook's, and one without a description. The one without
+    // a description is the oldest of all, so the pruning would delete it if it counted it as its own.
     const other = folder.createFile('Logbook automatic backup 2001-01-05 0300 (other logbook).zip', 'x');
     other.setDescription(backupDescription_('some-other-spreadsheet-id'));
-    const old = folder.createFile('Logbook automatic backup 2001-01-06 0300.zip', 'x');
+    const old = folder.createFile('Logbook automatic backup 2000-12-31 0300.zip', 'x');
     t.time('  of which: prune', function () { backupPrune_(folder, ss.getId(), keep); });
     const left = [];
     const it = folder.getFiles();
@@ -1256,7 +1257,7 @@ function selfTestBackup_(env, t) {
     t.ok('Backup: the manual backup is kept', names.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
     t.ok('Backup: the newest automatic backup is kept', names.indexOf(result.file.getName()) !== -1);
     t.ok('Backup: an automatic backup of another logbook is kept', names.indexOf('Logbook automatic backup 2001-01-05 0300 (other logbook).zip') !== -1);
-    t.ok('Backup: an automatic backup without a description is kept', names.indexOf('Logbook automatic backup 2001-01-06 0300.zip') !== -1);
+    t.ok('Backup: an automatic backup without a description is kept', names.indexOf('Logbook automatic backup 2000-12-31 0300.zip') !== -1);
     extra.concat([manual, other, old]).forEach(function (f) { f.setTrashed(true); });
   }
   result.file.setTrashed(true);

@@ -481,12 +481,12 @@ function backupParse_(files, schemaVersion) {
  * to 60 characters. Empty when the spreadsheet has no usable name.
  */
 function backupNamePart_(logbookName) {
-  return String(logbookName === undefined || logbookName === null ? '' : logbookName)
+  const text = String(logbookName === undefined || logbookName === null ? '' : logbookName)
     .replace(/[\\\/:*?"<>|()\u0000-\u001f]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 60)
     .trim();
+  // Cut by characters, not UTF-16 units, so an emoji is never split in half.
+  return Array.from(text).slice(0, 60).join('').trim();
 }
 
 /**

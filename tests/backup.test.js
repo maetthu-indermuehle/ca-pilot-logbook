@@ -326,6 +326,9 @@ test('names: manual and automatic backups have their own file names, with the lo
   assert.strictEqual(name(true, parts, 'a/b: c (d)\n e'), 'Logbook automatic backup 2026-03-07 0905 (a b c d e).zip', 'characters Drive dislikes, brackets and line breaks become spaces');
   const long = get('backupNamePart_')('x'.repeat(100));
   assert.strictEqual(long.length, 60);
+  const emoji = get('backupNamePart_')('x'.repeat(59) + '\u{1F6E9}\u{FE0F} more');
+  assert.strictEqual(Array.from(emoji).length, 60, 'cut by characters');
+  assert.ok(!/[\uD800-\uDBFF]$/.test(emoji), 'never ends in half an emoji');
 });
 
 test('description: it names the spreadsheet, and only our descriptions give an ID back', () => {
