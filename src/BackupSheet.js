@@ -254,8 +254,8 @@ function restoreWrite_(ss, parsed, lines) {
     return typeof value === 'string' && value.charAt(0) === '=' ? '\'' + value : value;
   };
 
-  // Room first, before any entry is written. A new template has one entry row per Pilot
-  // section, so a backup with two addresses used to stop the restore half way, after the
+  // Room first, before any entry is written. A new template has one entry row in the address
+  // history, so a backup with two addresses used to stop the restore half way, after the
   // tables were already written (code review of 1.0.0, finding 4). One empty row stays
   // below the entries, the way the typing script keeps one ready.
   PILOT_SECTIONS.forEach(function (section) {

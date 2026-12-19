@@ -64,23 +64,29 @@ function pilotSectionRoom_(ss, section, count) {
   const name = PILOT_RANGE_PREFIX + section.key;
   const range = ss.getRangeByName(name);
   if (!range) return false;
-  const have = range.getNumRows();
-  if (have >= count) return true;
+  if (range.getNumRows() >= count) return true;
   const sheet = range.getSheet();
+  const first = range.getRow();
   const column = range.getColumn();
   const n = section.columns.length;
-  const end = range.getLastRow();
-  sheet.insertRowsAfter(end, count - have);
-  // copyTo only uses the top-left cell of the destination, so it goes row by row.
-  const last = sheet.getRange(end, column, 1, n);
-  for (let r = end + 1; r <= end + count - have; r++) {
-    const row = sheet.getRange(r, column, 1, n);
-    last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
-    last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+  // The section ends before the next marker row, the way buildPilot_ and the typing script see it.
+  const end = pilotSectionEnd_(pilotMarkers_(sheet), first - 1, sheet.getMaxRows());
+  const missing = count - (end - first + 1);
+  if (missing > 0) {
+    sheet.insertRowsAfter(end, missing);
+    // copyTo only uses the top-left cell of the destination, so it goes row by row.
+    const last = sheet.getRange(end, column, 1, n);
+    for (let r = end + 1; r <= end + missing; r++) {
+      const row = sheet.getRange(r, column, 1, n);
+      last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      last.copyTo(row, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+    }
   }
-  // Rows inserted below the last row of a range don't extend it: the named range is moved.
+  // Rows inserted below the last row of a range don't extend it: the named range is moved
+  // over the whole section.
+  const rows = Math.max(count, end - first + 1);
   ss.getNamedRanges().filter(function (r) { return r.getName() === name; }).forEach(function (r) {
-    r.setRange(sheet.getRange(range.getRow(), column, count, n));
+    r.setRange(sheet.getRange(first, column, rows, n));
   });
   return true;
 }
