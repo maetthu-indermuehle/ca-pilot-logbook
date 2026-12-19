@@ -73,3 +73,13 @@ test('no em dashes in the self-test', () => {
   const path = require('node:path');
   assert.ok(!fs.readFileSync(path.join(__dirname, '..', 'src', 'SelfTest.js'), 'utf8').includes('—'));
 });
+
+test('self-test folder: its name is recognised, other folders are not (the backup part prunes only in its own)', () => {
+  const name = get('selfTestFolderName_')('2026-12-19 1530');
+  assert.strictEqual(name, 'ca-pilot-logbook self-test folder 2026-12-19 1530');
+  assert.strictEqual(get('isSelfTestFolderName_')(name), true);
+  assert.strictEqual(get('isSelfTestFolderName_')('Logbook backups'), false);
+  assert.strictEqual(get('isSelfTestFolderName_')('ca-pilot-logbook self-test 2026-12-19 1530'), false);
+  assert.strictEqual(get('isSelfTestFolderName_')(''), false);
+  assert.strictEqual(get('isSelfTestFolderName_')(undefined), false);
+});
