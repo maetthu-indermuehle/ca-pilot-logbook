@@ -35,11 +35,11 @@ jobs:
         run: |
           echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Not a release tag: $TAG"; exit 1; }
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: refs/tags/${{ env.TAG }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -79,18 +79,24 @@ jobs:
 
       - name: Push the code and move the deployment to it
         run: |
+          [ -n "${{ vars.TEMPLATE_DEPLOYMENT_ID }}" ] || { echo "The variable TEMPLATE_DEPLOYMENT_ID is not set in the environment template"; exit 1; }
           clasp push --force
           out=$(clasp create-version "$TAG")
           echo "$out"
           number=$(echo "$out" | sed -n 's/^Created version \([0-9][0-9]*\).*/\1/p')
           [ -n "$number" ] || { echo "No version number in: $out"; exit 1; }
-          clasp redeploy "${{ vars.TEMPLATE_DEPLOYMENT_ID }}" -V "$number" -d "$TAG"
+          clasp redeploy "${{ vars.TEMPLATE_DEPLOYMENT_ID }}" -V "$number" -d "$TAG" | tee redeploy.txt
+          # clasp prints its errors and still exits with 0: look at what it said.
+          grep -q "^Deployed " redeploy.txt || { echo "The deployment was not moved to version $number"; exit 1; }
 
       - name: Run the setup in the template and check it
         run: |
           clasp run setupFromApi --nondev | tee result.txt
           grep -q "ok: true" result.txt
           grep -q "problems: \[\]" result.txt
+          # The setup that ran must be the release that was published, not an older version.
+          version="${TAG#v}"
+          grep -q "release: '$version'" result.txt || { echo "The setup that ran is not release $version"; exit 1; }
 
       - name: Note the result in the release
         if: success()
