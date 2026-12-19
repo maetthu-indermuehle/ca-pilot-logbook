@@ -163,14 +163,14 @@ Print.js saves the bytes in the "Logbook printouts" folder and shows the dialog
 
 ### 9.1 Releasing
 
-A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js`), separate from the structure version (`SCHEMA_VERSION`, bumped only when the structure changes). MINOR is for new features, PATCH for fixes, MAJOR for a change that older backups or copies can't follow (see the rule on old backups, section 13). `0.x` releases are test releases until the release process has been tried.
+A release has a version `MAJOR.MINOR.PATCH` (`LOGBOOK_VERSION` in `src/Schema.js`), separate from the structure version (`SCHEMA_VERSION`, bumped only when the structure changes). MINOR is for new features, PATCH for fixes, MAJOR for a change that older backups or copies can't follow (see the rule on old backups, section 13). The `0.x` releases (0.9.0 to 0.10.1) were test releases, to try the release process; 1.0.0 is the first full release.
 
 1. On a branch: set `LOGBOOK_VERSION` and `LOGBOOK_RELEASE_DATE`, and bump `SCHEMA_VERSION` only if the structure changed (with its migration).
 2. Add the new section at the top of `CHANGELOG.md`: `## X.Y.Z (YYYY-MM-DD)`, the structure version, what is new and changed, and a line saying older backups restore (or, for a MAJOR, what to do first). The tests check that version, date and structure version agree.
 3. For a new MAJOR.MINOR, make the sample backup: `node scripts/make-backup-fixture.js`, and commit the files under `tests/fixtures/backups/`.
 4. `node --test`, `clasp push` to the test sheet, run the self-test **Everything**.
 5. Open a pull request, wait for the checks, merge.
-6. On `main`: tag and release. For a test release add `--prerelease`.
+6. On `main`: tag and release. Add `--prerelease` only for a release you mark as a test.
 
    ```sh
    git checkout main && git pull
@@ -263,7 +263,7 @@ The decisions that shape the code most:
 - **No commercial templates.** Don't copy the layout, formulas or macros of a commercial logbook product.
 - **Verify regulations** against the current CARs and Standards; don't code from memory. Record the source.
 - **Tell the maintainer before adding a dependency.**
-- **Old backups keep restoring.** A release that is not a new MAJOR version must restore every backup made by an earlier release of the same MAJOR version, without errors and without losing entries. Do not remove or rename a table, a column key, a Pilot field or a backup file, and do not change what a value means, in a MINOR or PATCH release. If a column has to be renamed, keep the old key readable (read it into the new one in `backupParse_`). Adding columns, tables or settings is fine: an older backup leaves them empty. A change that cannot keep this rule is a new MAJOR version, with a new `BACKUP_FORMAT_VERSION` and a line in `CHANGELOG.md` saying that older backups need the old version first. The rule is tested: every MAJOR.MINOR release adds a sample backup to `tests/fixtures/backups/` (`node scripts/make-backup-fixture.js`), and `tests/backup-compat.test.js` restores all of them with the current code.
+- **Old backups keep restoring.** A release that is not a new MAJOR version must restore every backup made by an earlier release of the same MAJOR version (the 0.x test releases count as 1.x, because real logbooks have backups from them), without errors and without losing entries. Do not remove or rename a table, a column key, a Pilot field or a backup file, and do not change what a value means, in a MINOR or PATCH release. If a column has to be renamed, keep the old key readable (read it into the new one in `backupParse_`). Adding columns, tables or settings is fine: an older backup leaves them empty. A change that cannot keep this rule is a new MAJOR version, with a new `BACKUP_FORMAT_VERSION` and a line in `CHANGELOG.md` saying that older backups need the old version first. The rule is tested: every MAJOR.MINOR release adds a sample backup to `tests/fixtures/backups/` (`node scripts/make-backup-fixture.js`), and `tests/backup-compat.test.js` restores all of them with the current code.
 - **Docs in plain English**, full sentences, no em dashes (the manual test checks the manual). Keep the user manual in step with the schema.
 
 ## 14. Not built yet

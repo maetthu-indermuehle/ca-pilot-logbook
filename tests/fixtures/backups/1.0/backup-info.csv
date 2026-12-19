@@ -1,0 +1,22 @@
+﻿key,value
+formatVersion,1
+structureVersion,20
+logbookVersion,1.0.0
+created,2026-12-19 12:00
+spreadsheet,Example logbook
+rows:flights.csv,2
+rows:aircraft.csv,1
+rows:aircraft-types.csv,1
+rows:airports.csv,2
+rows:operators.csv,1
+rows:checkouts.csv,0
+rows:expenses.csv,0
+rows:certifications.csv,0
+rows:pilot-addresses.csv,1
+rows:pilot-logbooks.csv,0
+rows:pilot.csv,3
+rows:settings.csv,2
+rows:print-settings.csv,0
+rows:costs-inputs.csv,1
+rows:summary-previous.csv,1
+rows:script-memory.csv,0
