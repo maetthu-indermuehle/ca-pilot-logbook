@@ -27,8 +27,8 @@ const SCHEMA_VERSION = 20;
  * release, including ones that leave the structure alone. Must match the top entry of
  * CHANGELOG.md (a test checks), and the git tag "v<version>". The date is the release date.
  */
-const LOGBOOK_VERSION = '0.10.0';
-const LOGBOOK_RELEASE_DATE = '2026-12-18';
+const LOGBOOK_VERSION = '0.10.1';
+const LOGBOOK_RELEASE_DATE = '2026-12-19';
 
 /** Developer metadata keys used to tag tabs and columns. */
 const TAB_META_KEY = 'logbook.tab';
