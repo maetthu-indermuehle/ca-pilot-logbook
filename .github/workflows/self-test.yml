@@ -1,12 +1,18 @@
 name: Self-test in Google
 
 # Runs the self-test (Logbook > Developer > Self-test) in a separate CI spreadsheet, through
-# the Apps Script API, for the branch it is started on. Started by hand only (Actions > Self-test
-# in Google > Run workflow, or `gh workflow run self-test.yml --ref <branch> -f parts=backup`).
+# the Apps Script API, for the branch it is started on. Two ways to start it:
+#   - push a branch named selftest/<parts>, for example selftest/backup or selftest/setup,flights
+#     (everything after a second slash is ignored: selftest/backup/my-change). The workflow file of
+#     that branch is used, so this works before the file is on the default branch.
+#   - Actions > Self-test in Google > Run workflow, or `gh workflow run self-test.yml --ref <branch> -f parts=backup`
+#     (GitHub offers this only once the file is on the default branch).
 # It never touches the template or a real logbook: it pushes the branch's code to the CI
 # spreadsheet named by SELFTEST_SCRIPT_ID, and the self-test works in a throwaway spreadsheet
 # and folder of its own. One-time setup: docs/developer/self-test-ci.md.
 on:
+  push:
+    branches: ['selftest/**']
   workflow_dispatch:
     inputs:
       parts:
@@ -70,9 +76,21 @@ jobs:
         run: clasp push --force
 
       - name: Run the self-test
+        # Branch names and inputs are untrusted text: they only go through environment variables,
+        # and only letters and commas are accepted.
         env:
-          PARTS: ${{ inputs.parts }}
-        run: node scripts/self-test-ci.js "$PARTS"
+          INPUT_PARTS: ${{ inputs.parts }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            parts="$INPUT_PARTS"
+          else
+            rest="${REF_NAME#selftest/}"
+            parts="${rest%%/*}"
+          fi
+          echo "$parts" | grep -Eq '^[A-Za-z,]+$' || { echo "Not a list of parts: $parts"; exit 1; }
+          echo "Parts: $parts"
+          node scripts/self-test-ci.js "$parts"
 
       - name: Remove the sign-in
         if: always()
