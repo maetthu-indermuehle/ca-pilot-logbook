@@ -639,7 +639,11 @@ function selfTestRecords_(env, t) {
   env.recalc();
   t.equal('Certifications: medical without a category', env.display('certifications', 4, 'check'), 'Medical category missing.');
   env.write('certifications', 4, { medicalCategory: 'Category 3' });
-  env.write('certifications', 5, { kind: CERT_KIND_RECURRENT, date: env.date(2025, 3, 10) });
+  // Three months ago, so the Dashboard's recurrent training line stays Current whenever this runs
+  // (only a completed training counts, not the licence's issue date: code review of 1.0.0, finding 2).
+  const recent = new Date();
+  recent.setMonth(recent.getMonth() - 3);
+  env.write('certifications', 5, { kind: CERT_KIND_RECURRENT, date: recent });
   env.write('certifications', 7, { kind: 'Language proficiency', type: 'French', level: 'Operational', issuedBy: 'Switzerland', date: env.date(2025, 9, 1) });
   env.write('certifications', 8, { kind: 'Radio certificate', type: 'Radio operator certificate', date: env.date(2025, 9, 2) });
   env.recalc();
@@ -725,6 +729,9 @@ function selfTestDashboard_(env, t) {
   const rental = line('Rental: Test Flying Club C152');
   t.ok('Dashboard: rental line', rental, lines.map(function (l) { return l.item; }).join(', '));
   t.ok('Dashboard: no rental line without currency days', !line('Rental: Other Club'));
+  const recurrent = line('Recurrent training');
+  t.ok('Dashboard: recurrent training line counts the training, with a date', recurrent && recurrent.validUntil !== null && recurrent.status !== STATUS_CHECK,
+    recurrent ? recurrent.status + ' ' + recurrent.details : 'missing');
   t.ok('Dashboard: no "Check data" line', !lines.some(function (l) { return l.status === STATUS_CHECK; }),
     lines.filter(function (l) { return l.status === STATUS_CHECK; }).map(function (l) { return l.details; }).join(' '));
 

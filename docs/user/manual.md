@@ -311,14 +311,14 @@ One table for everything dated that you hold or did: permits, licences, ratings,
 | Kind | What to fill in | Used by the Dashboard |
 |---|---|---|
 | Permit | Type (Student pilot permit, Pilot permit), Category, Date of issue, number | Medical (student privileges) |
-| Licence | Type (Private, Commercial or Airline transport pilot licence), Category (one row per category: aeroplane and helicopter are two licences), Date of issue, number | Medical, night rating progress (the PPL date), recurrent training (a flight test, option (f)) |
+| Licence | Type (Private, Commercial or Airline transport pilot licence), Category (one row per category: aeroplane and helicopter are two licences), Date of issue, number | Medical, night rating progress (the PPL date). It does not start your recurrent training: record your flight test as a Flight test. |
 | Rating | Type (Night rating, VFR over-the-top rating, Aircraft class rating, Instrument rating, ...), Category, Class for a class rating, Date | The night rating switches on the night passenger line, the instrument rating the IFR line |
 | Type rating | Type (the aircraft type), Date | |
 | Flight review | Date, Type (the permit or licence), instructor and their licence number, the scan of the signed certification | 5-year recency, recurrent training |
 | PSTAR | Date | 5-year recency (together with a flight review) |
 | Recurrent training | Date, **Option** (a) to (g) from Standard 421.05 (2), Description, the scan | Recurrent training |
-| Flight test | Date, Type (what the test was for, for example Night rating), examiner | Night rating (the qualifying flight), recurrent training |
-| Instrument test or IPC | Date, examiner | IFR recency, recurrent training |
+| Flight test | Date the test was **passed**, Type (what the test was for, for example Night rating or Instrument rating), examiner | Night rating (the qualifying flight), recurrent training, and with the type Instrument rating the IFR recency |
+| Instrument test or IPC | Date the check was passed, examiner | IFR recency. For your instrument rating flight test, use a Flight test with the type Instrument rating instead. |
 | Medical | **Medical category**, Date of the exam, Printed expiry if there is one | Medical |
 | Language proficiency | Type (the language, for example English or French), **Level**, **Issued by**, examiner, Date, Printed expiry if any | Record only |
 | Radio certificate | Type (Radio operator certificate), Issued by, number, Date | Record only |
@@ -409,10 +409,10 @@ The items, in short (the exact rules and sources are in [regulations.md](../deve
 
 - **Medical:** one line per set of privileges you hold (commercial, private, student permit), from your newest medical with an accepted category. Private: 60 months under 40, 24 months from 40, to the end of the month. Commercial: 12 months (6 months from 60). A printed expiry always caps the date.
 - **5-year recency (CAR 401.05 (1)):** a flight as PIC or co-pilot within the last 5 years, or a flight review and PSTAR within the last 12 months. Dual flights don't count.
-- **Recurrent training (CAR 401.05 (2)(a)):** within the last 24 months: a recurrent training entry, a flight review, a flight test, a licence flight test or an instrument test.
+- **Recurrent training (CAR 401.05 (2)(a)):** within the last 24 months: a recurrent training entry, a flight review or a flight test. The date counts on which you passed it, not the date a licence was issued. If you only recorded the licence, the line says **Check data** until you add the flight test.
 - **Passengers, day:** per aircraft class, 5 take-offs and 5 landings (day or night) in the last 6 months.
 - **Passengers, night:** per class, 5 night take-offs and 5 night landings in the last 6 months. Only shown once you hold a night rating.
-- **IFR recency:** only once you hold an instrument rating. A test or IPC within 24 months, and from the 7th month on, 6 approaches in the last 6 months.
+- **IFR recency:** only once you hold an instrument rating. A test or IPC within 24 months (the date you passed it, not the date the rating was issued: record it as a Flight test with the type Instrument rating, or as an Instrument test or IPC), and from the 7th month on, 6 approaches in the last 6 months. A rating without a recorded test shows **Check data**.
 - **Rental:** one line per operator and type you have flown (see section 10).
 
 **Periods end the day before.** Something done on 2025-03-10 with a 24-month period is valid through 2027-03-09. That is the safe reading of "within the 24 months preceding the flight". Medicals end at a month end.

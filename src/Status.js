@@ -275,29 +275,46 @@ function recency5yLine_(d) {
 // ---------------------------------------------------------------------------
 
 /**
- * Current until the newest qualifying entry plus 24 months. Counts: recurrent
- * training, flight reviews (option a), licences and flight tests (option f,
- * the skill requirements) and instrument tests or IPCs. Ratings don't,
- * because not every rating has a skill test.
+ * Current until the newest qualifying entry plus 24 months (CAR 401.05 (2)(a)): recurrent
+ * training, a flight review (option a) or a flight test (option f, the skill requirements).
+ * What counts is the day it was successfully completed. A licence's or rating's issue date
+ * is not such a day, so it never counts (code review of 1.0.0, finding 2). A newer licence
+ * only reminds the pilot to record the test or training: it keeps the line Current while the
+ * earlier entry is valid, and shows Check data when there is none or it has run out. An
+ * Instrument test or IPC does not count here: Standard 421.05 (2) names a Pilot Proficiency
+ * Check (e) but not a standalone IPC, so the logbook stays on the safe side.
  */
 function recurrentLine_(d) {
   const labels = {};
   labels[CERT_KIND_RECURRENT] = 'Recurrent training';
   labels['Flight review'] = 'Flight review';
   labels['Flight test'] = 'Flight test';
-  labels['Licence'] = 'Licence issued';
-  labels['Instrument test or IPC'] = 'Instrument test or IPC';
-  const entries = d.certs
-    .filter(function (c) { return labels[c.kind]; })
-    .sort(function (a, b) { return b.date - a.date; });
-  if (!entries.length) {
-    return plainLine_('Recurrent training', STATUS_MISSING, 'No recurrent training, flight review, licence or IPC in the Certifications tab.');
+  const newest = function (rows) { return rows.slice().sort(function (a, b) { return b.date - a.date; })[0] || null; };
+  const e = newest(d.certs.filter(function (c) { return labels[c.kind]; }));
+  const licence = newest(certsOfKind_(d, 'Licence'));
+  const ipc = newest(certsOfKind_(d, 'Instrument test or IPC'));
+
+  const asked = 'record the date of the test or training you completed: a Flight test, a Flight review or Recurrent training (Standard 421.05 (2)).';
+  const ipcHint = ipc && (!e || ipc.date > e.date)
+    ? ' An Instrument test or IPC on ' + dayText_(ipc.date) + ' does not count here; if it was your instrument rating flight test, record it as a Flight test with the type Instrument rating.'
+    : '';
+  const licenceNewer = licence && (!e || licence.date > e.date);
+  const licenceText = licence ? 'A licence was issued on ' + dayText_(licence.date) + '. If you completed a flight test or written examination, ' + asked : '';
+
+  if (!e) {
+    if (licence) return plainLine_('Recurrent training', STATUS_CHECK, licenceText + ipcHint);
+    return plainLine_('Recurrent training', STATUS_MISSING, 'No recurrent training, flight review or flight test in the Certifications tab.' + ipcHint);
   }
-  const e = entries[0];
   let details = labels[e.kind] + ' ' + dayText_(e.date);
   if (e.kind === CERT_KIND_RECURRENT && e.option) details += ', ' + e.option;
   else if (e.type) details += ', ' + e.type;
-  return dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.');
+  const result = dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.' + ipcHint);
+  if (!licenceNewer) return result;
+  if (result.status === STATUS_EXPIRED) {
+    return plainLine_('Recurrent training', STATUS_CHECK, 'The last recorded entry, ' + details + ', ran out on ' + dayText_(result.validUntil) + '. ' + licenceText + ipcHint);
+  }
+  result.details = details + '. ' + licenceText + ipcHint;
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -402,14 +419,22 @@ function countLine_(item, validUntil, today, warnDays, details) {
 /**
  * Only with an instrument rating: a test or IPC within 24 months, and from
  * the first day of the 7th month after it, 6 approaches in the last 6 months.
+ * The rating's issue date is not a test: the rating only switches the line on, and the
+ * date comes from an Instrument test or IPC row or a Flight test with the type Instrument
+ * rating (code review of 1.0.0, finding 2). Without one the line says what to add.
  */
 function ifrLine_(d) {
   const ratings = d.certs.filter(function (c) { return c.kind === 'Rating' && /instrument/i.test(String(c.type)); });
   if (!ratings.length) return plainLine_('IFR recency', STATUS_NA, 'No instrument rating in the Certifications tab.');
 
-  // The rating's date counts as the first test.
-  const test = latest_(certsOfKind_(d, 'Instrument test or IPC').map(function (c) { return c.date; })
-    .concat(ratings.map(function (c) { return c.date; })));
+  const tests = certsOfKind_(d, 'Instrument test or IPC').map(function (c) { return c.date; })
+    .concat(certsOfKind_(d, 'Flight test')
+      .filter(function (c) { return String(c.type).trim().toLowerCase() === 'instrument rating'; })
+      .map(function (c) { return c.date; }));
+  const test = latest_(tests);
+  if (test === null) {
+    return plainLine_('IFR recency', STATUS_CHECK, 'The instrument rating is recorded, but no test or check. Add the date of the instrument rating flight test (a Flight test with the type Instrument rating) or of an IPC (Instrument test or IPC).');
+  }
   const testUntil = withinMonths_(test, 24);
   // From the first day of the 7th month after the test: 6 approaches in the last 6 months.
   const approachesFrom = endOfMonth_(test, 6) + 1;
