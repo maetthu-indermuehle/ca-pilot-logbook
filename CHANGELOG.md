@@ -2,6 +2,30 @@
 
 Each release has a section: what is new, what changed, and whether a backup from an older version restores cleanly. The version is `MAJOR.MINOR.PATCH`. The structure version (the sheet's layout, used by the setup and the restore) is named in each section; it often stays the same between releases.
 
+## 1.0.1 (2026-12-21)
+
+A fix release, from the code review of 1.0.0 (issues #40 and #43). It fixes backups and four rules of the status lines on the Dashboard.
+
+Structure version: 20.
+
+What changed in backups:
+
+- **Backup names and the pruning.** A backup file now carries the name of its logbook, for example "Logbook automatic backup 2026-12-19 0300 (My logbook).zip", and the spreadsheet's ID in its Drive description. The automatic pruning deletes only automatic backups that it can show are from this logbook. Backups of other logbooks in the same folder, backups you made with Export backup now, and backups made before version 1.0.1 are never deleted automatically. If you have many old ones, delete them by hand once.
+- **A restore with several addresses.** Restoring a backup with two or more addresses in the address history used to stop half way, after other data was written. The restore now makes room first.
+- **An incomplete backup is refused.** If a file that held entries is missing from the ZIP (for example after unpacking and zipping it again), the restore stops before it writes anything and names the file. Before, those entries were dropped with a note.
+- **Blank settings stay blank.** A setting you cleared on purpose (a title line, the Costs dates) used to come back as the template's default after a restore. It now comes back blank. The main currency is the exception: a blank one is ignored.
+
+What changed on the Dashboard (check every line against the CARs yourself):
+
+- **Recurrent training** counts the day you passed a flight test, a flight review or recurrent training, never the day a licence was issued. If you recorded only the licence, the line says **Check data** until you add the flight test. An Instrument test or IPC does not count here: record your instrument rating flight test as a Flight test with the type Instrument rating.
+- **IFR recency** counts from the day you passed the instrument rating flight test or an IPC, not the day the rating was issued. A rating without a recorded test shows **Check data**.
+- **Medical.** Only your newest medical counts: a new one ends the older one, whatever its category (CAR 404.04 (5)(c)). A Category 3 medical after a Category 1 ends your commercial privileges. Two medicals on the same date: the lower category counts. A medical without a category is ignored, so enter the category.
+- **Night rating, solo time.** A night flight with a name in Co-pilot / Passenger is not counted as solo time, because nobody may be carried at night before the rating. The line lists those flights. A flight with both dual and PIC time at night keeps its PIC hours as solo hours, but its take-offs and landings are left out and listed to check by hand.
+
+For the project: the self-test works in a folder of its own and can no longer delete real backups, and it can be started from GitHub (docs/developer/self-test-ci.md).
+
+Backups from 0.9.0, 0.10.0, 0.10.1 and 1.0.0 restore into this version.
+
 ## 1.0.0 (2026-12-19)
 
 The first full release. The code is the same as in 0.10.1; what changes is the promise: from now on, every 1.x release restores every backup made with 1.x. Removing or renaming something a backup contains needs version 2.0.0.
