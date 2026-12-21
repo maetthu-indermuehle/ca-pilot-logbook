@@ -170,10 +170,31 @@ function medicalNumber_(text) {
  * private (PPL, recreational or pilot permit, and every commercial holder
  * under 404.04 (6.3)) and the student pilot permit (only while nothing higher
  * is held). Without any permit or licence, the private rule is used.
+ *
+ * Only one medical is in effect: the newest one (CAR 404.04 (5)(c): a medical ends on the day
+ * a new one is issued to the holder, whatever its category), so a newer Category 3 ends an
+ * older Category 1 and the commercial line says so. Two medicals on the same day: the lower
+ * category counts (the higher number, the fewer privileges). A medical without a category is
+ * ignored, with a note (code review of 1.0.0, finding 3).
  */
 function medicalLines_(d) {
-  const medicals = certsOfKind_(d, CERT_KIND_MEDICAL);
-  if (!medicals.length) return [plainLine_('Medical', STATUS_MISSING, 'No medical in the Certifications tab.')];
+  const all = certsOfKind_(d, CERT_KIND_MEDICAL);
+  if (!all.length) return [plainLine_('Medical', STATUS_MISSING, 'No medical in the Certifications tab.')];
+
+  const withCategory = all.filter(function (m) { return medicalNumber_(m.medicalCategory) !== null; });
+  const ignored = all.filter(function (m) { return medicalNumber_(m.medicalCategory) === null; });
+  const ignoredNote = ignored.length
+    ? 'Ignored, because no medical category is entered: the medical of ' + ignored.map(function (m) { return dayText_(m.date); }).join(', ') + '. Enter its category.'
+    : '';
+  if (!withCategory.length) {
+    return [plainLine_('Medical', STATUS_CHECK, 'No medical with a category in the Certifications tab. ' + ignoredNote)];
+  }
+  // Newest first; on the same day the lower category (higher number) first.
+  const ordered = withCategory.slice().sort(function (a, b) {
+    return (b.date - a.date) || (medicalNumber_(b.medicalCategory) - medicalNumber_(a.medicalCategory));
+  });
+  const medicals = ordered;
+  const sameDay = ordered.filter(function (m) { return m.date === ordered[0].date && medicalNumber_(m.medicalCategory) !== medicalNumber_(ordered[0].medicalCategory); });
 
   const held = function (pattern) { return hasCert_(d, 'Permit', pattern) || hasCert_(d, 'Licence', pattern); };
   const commercial = held(/commercial|airline transport|multi-crew/i);
@@ -183,18 +204,18 @@ function medicalLines_(d) {
   const dob = d.dateOfBirth;
 
   /**
-   * One line: the newest medical whose category the privileges accept
-   * (CAR 404.10). A medical without a category counts, with a note.
+   * One line, for the medical in effect (the newest one): it must be a category the privileges
+   * accept (CAR 404.10), else the line says that the older medical ended with the newer one.
    * `period(exam, atLeast, capped)` gives { months, extra }.
    */
   const line = function (item, accepted, categoryText, period, firstNotes) {
-    const medical = medicals.filter(function (m) {
-      const n = medicalNumber_(m.medicalCategory);
-      return n === null || accepted.indexOf(n) !== -1;
-    })[0];
-    if (!medical) {
-      return plainLine_(item, STATUS_MISSING, 'No ' + categoryText + ' medical in the Certifications tab (the newest is ' +
-        medicals[0].medicalCategory + '). CAR 404.10.');
+    const medical = medicals[0];
+    if (accepted.indexOf(medicalNumber_(medical.medicalCategory)) === -1) {
+      const older = medicals.slice(1).filter(function (m) { return accepted.indexOf(medicalNumber_(m.medicalCategory)) !== -1; })[0];
+      return plainLine_(item, STATUS_MISSING, 'The current medical is ' + medical.medicalCategory + ' (exam ' + dayText_(medical.date) + '), ' +
+        'and these privileges need ' + categoryText + '.' +
+        (older ? ' The older ' + older.medicalCategory + ' medical (exam ' + dayText_(older.date) + ') ended when the newer one was issued (CAR 404.04 (5)(c)).' : '') +
+        ' CAR 404.10. ' + ignoredNote);
     }
     const exam = medical.date;
     // Age on the exam date. Without a date of birth the older (shorter) rule is assumed.
@@ -206,7 +227,11 @@ function medicalLines_(d) {
     const notes = [];
     if (dob === null) notes.push('Date of birth missing in the Pilot tab: the shorter period is used.');
     if (medical.printedExpiry !== null) notes.push('Capped at the printed expiry ' + dayText_(medical.printedExpiry) + '.');
-    if (medicalNumber_(medical.medicalCategory) === null) notes.push('No medical category entered; the medical counts here.');
+    if (sameDay.length) {
+      notes.push('Two medicals on the same date (' + [medical.medicalCategory].concat(sameDay.map(function (m) { return m.medicalCategory; })).join(' and ') +
+        '): the lower category counts. Check the data.');
+    }
+    if (ignoredNote) notes.push(ignoredNote);
     const text = ['Exam ' + dayText_(exam) + '.'].concat(firstNotes || [], p.extra || [], notes).join(' ');
     return dateLine_(item, capped(endOfMonth_(exam, p.months)), d.today, d.warn.medical, text);
   };

@@ -339,7 +339,7 @@ One table for everything dated that you hold or did: permits, licences, ratings,
 | Date in the future. | The date is after today. |
 | Option missing. | Recurrent training without the option (a) to (g). |
 | Date of birth missing in the Pilot tab. | A medical without a printed expiry, so the expiry can't be calculated. |
-| Medical category missing. | A medical without a category. |
+| Medical category missing. | A medical without a category. The Dashboard ignores it until you enter the category. |
 
 ## 12. The Pilot tab
 
@@ -407,7 +407,7 @@ Each line has an Item, a Status, Valid until, Days left and Details. The colours
 
 The items, in short (the exact rules and sources are in [regulations.md](../developer/regulations.md)):
 
-- **Medical:** one line per set of privileges you hold (commercial, private, student permit), from your newest medical with an accepted category. Private: 60 months under 40, 24 months from 40, to the end of the month. Commercial: 12 months (6 months from 60). A printed expiry always caps the date.
+- **Medical:** one line per set of privileges you hold (commercial, private, student permit), from your newest medical (a new medical ends the older one, whatever its category: a Category 3 after a Category 1 ends your commercial privileges). A medical needs its category, or it is ignored and the Dashboard says so. Record a medical once it is issued. Private: 60 months under 40, 24 months from 40, to the end of the month. Commercial: 12 months (6 months from 60). A printed expiry always caps the date.
 - **5-year recency (CAR 401.05 (1)):** a flight as PIC or co-pilot within the last 5 years, or a flight review and PSTAR within the last 12 months. Dual flights don't count.
 - **Recurrent training (CAR 401.05 (2)(a)):** within the last 24 months: a recurrent training entry, a flight review or a flight test. The date counts on which you passed it, not the date a licence was issued. If you only recorded the licence, the line says **Check data** until you add the flight test.
 - **Passengers, day:** per aircraft class, 5 take-offs and 5 landings (day or night) in the last 6 months.

@@ -20,6 +20,8 @@ const flight = (date, o = {}) => ({
   dayTakeoffs: 0, dayLandings: 0, nightTakeoffs: 0, nightLandings: 0, approaches: 0, ...o,
 });
 const cert = (kind, date, o = {}) => ({ kind, type: '', date: day(date), printedExpiry: null, option: '', ...o });
+// A medical needs a category to count (finding 3): Category 1 unless a test says otherwise.
+const medicalOf = (date, category = 'Category 1', o = {}) => cert('Medical', date, { medicalCategory: category, ...o });
 
 const base = (o = {}) => ({
   today: day('2026-11-29'),
@@ -64,25 +66,25 @@ test('dates: months, month ends, boundary rule', () => {
 const ppl = cert('Licence', '2025-06-01', { type: 'Private pilot licence' });
 
 test('medical: PPL under 40 is 60 months to the month end (regulations.md example)', () => {
-  const l = line(base({ certs: [ppl, cert('Medical', '2026-03-14')] }), 'Medical, private');
+  const l = line(base({ certs: [ppl, medicalOf('2026-03-14')] }), 'Medical, private');
   assert.strictEqual(l.until, '2031-03-31');
   assert.strictEqual(l.status, 'Current');
 });
 
 test('medical: turning 40 on the exam date gives 24 months', () => {
-  const l = line(base({ dateOfBirth: day('1986-03-14'), certs: [ppl, cert('Medical', '2026-03-14')] }), 'Medical, private');
+  const l = line(base({ dateOfBirth: day('1986-03-14'), certs: [ppl, medicalOf('2026-03-14')] }), 'Medical, private');
   assert.strictEqual(l.until, '2028-03-31');
 });
 
 test('medical: exam on the last day of a month', () => {
-  const l = line(base({ certs: [ppl, cert('Medical', '2026-01-31')] }), 'Medical, private');
+  const l = line(base({ certs: [ppl, medicalOf('2026-01-31')] }), 'Medical, private');
   assert.strictEqual(l.until, '2031-01-31');
 });
 
 test('medical: student pilot permit is 60 months at any age', () => {
   const data = base({
     dateOfBirth: day('1970-01-01'),
-    certs: [cert('Permit', '2026-01-10', { type: 'Student pilot permit' }), cert('Medical', '2026-01-05')],
+    certs: [cert('Permit', '2026-01-10', { type: 'Student pilot permit' }), medicalOf('2026-01-05')],
   });
   assert.strictEqual(line(data, 'Medical, student').until, '2031-01-31');
   assert.ok(![...lines(data)].some((l) => l.item === 'Medical, private privileges'));
@@ -91,7 +93,7 @@ test('medical: student pilot permit is 60 months at any age', () => {
 test('medical: once a PPL is held, only the private line shows', () => {
   const data = base({
     dateOfBirth: day('1970-01-01'),
-    certs: [cert('Permit', '2024-01-10', { type: 'Student pilot permit' }), ppl, cert('Medical', '2026-01-05')],
+    certs: [cert('Permit', '2024-01-10', { type: 'Student pilot permit' }), ppl, medicalOf('2026-01-05')],
   });
   assert.strictEqual(line(data, 'Medical, private').until, '2028-01-31');
   assert.ok(![...lines(data)].some((l) => l.item.startsWith('Medical, student')));
@@ -100,7 +102,7 @@ test('medical: once a PPL is held, only the private line shows', () => {
 test('medical: CPL at 45 has 12 months commercial, the 6-month note, and 24 months private', () => {
   const data = base({
     dateOfBirth: day('1981-02-01'),
-    certs: [cert('Licence', '2020-01-01', { type: 'Commercial pilot licence' }), cert('Medical', '2026-03-14')],
+    certs: [cert('Licence', '2020-01-01', { type: 'Commercial pilot licence' }), medicalOf('2026-03-14')],
   });
   const c = line(data, 'Medical, commercial');
   assert.strictEqual(c.until, '2027-03-31');
@@ -110,25 +112,25 @@ test('medical: CPL at 45 has 12 months commercial, the 6-month note, and 24 mont
 
 test('medical: CPL under 40 has no 6-month note; at 60 it is 6 months', () => {
   const cpl = cert('Licence', '2020-01-01', { type: 'Commercial pilot licence' });
-  const young = line(base({ certs: [cpl, cert('Medical', '2026-03-14')] }), 'Medical, commercial');
+  const young = line(base({ certs: [cpl, medicalOf('2026-03-14')] }), 'Medical, commercial');
   assert.strictEqual(young.until, '2027-03-31');
   assert.doesNotMatch(young.details, /6 months/);
-  const old = line(base({ dateOfBirth: day('1966-03-14'), certs: [cpl, cert('Medical', '2026-03-14')] }), 'Medical, commercial');
+  const old = line(base({ dateOfBirth: day('1966-03-14'), certs: [cpl, medicalOf('2026-03-14')] }), 'Medical, commercial');
   assert.strictEqual(old.until, '2026-09-30');
 });
 
 test('medical: printed expiry caps every line', () => {
-  const data = base({ certs: [ppl, cert('Medical', '2026-03-14', { printedExpiry: day('2027-03-31') })] });
+  const data = base({ certs: [ppl, medicalOf('2026-03-14', 'Category 1', { printedExpiry: day('2027-03-31') })] });
   const l = line(data, 'Medical, private');
   assert.strictEqual(l.until, '2027-03-31');
   assert.match(l.details, /printed expiry/);
 });
 
 test('medical: no date of birth assumes 40 or older; no licence uses the PPL rule; no medical', () => {
-  const noDob = line(base({ dateOfBirth: null, certs: [ppl, cert('Medical', '2026-03-14')] }), 'Medical, private');
+  const noDob = line(base({ dateOfBirth: null, certs: [ppl, medicalOf('2026-03-14')] }), 'Medical, private');
   assert.strictEqual(noDob.until, '2028-03-31');
   assert.match(noDob.details, /Date of birth missing/);
-  const noLicence = line(base({ certs: [cert('Medical', '2026-03-14')] }), 'Medical, private');
+  const noLicence = line(base({ certs: [medicalOf('2026-03-14')] }), 'Medical, private');
   assert.strictEqual(noLicence.until, '2031-03-31');
   assert.match(noLicence.details, /No permit or licence/);
   assert.strictEqual(line(base(), 'Medical').status, 'Not recorded');
@@ -137,7 +139,7 @@ test('medical: no date of birth assumes 40 or older; no licence uses the PPL rul
 test('medical: the newest medical counts; warning window', () => {
   const data = base({
     today: day('2031-02-15'),
-    certs: [ppl, cert('Medical', '2021-01-10'), cert('Medical', '2026-03-14')],
+    certs: [ppl, medicalOf('2021-01-10'), medicalOf('2026-03-14')],
   });
   const l = line(data, 'Medical, private');
   assert.strictEqual(l.until, '2031-03-31');
@@ -726,7 +728,6 @@ test('passengers: with a missing aircraft class only the "Aircraft class" line i
 // Medical category (CAR 404.10)
 // ---------------------------------------------------------------------------
 
-const medicalOf = (date, category, o = {}) => cert('Medical', date, { medicalCategory: category, ...o });
 const cplCert = cert('Licence', '2020-01-01', { type: 'Commercial pilot licence' });
 
 test('medical category: a Category 3 medical covers private privileges, not commercial', () => {
@@ -734,16 +735,38 @@ test('medical category: a Category 3 medical covers private privileges, not comm
   assert.strictEqual(line(data, 'Medical, private').until, '2031-03-31');
   const commercial = line(data, 'Medical, commercial');
   assert.strictEqual(commercial.status, 'Not recorded');
-  assert.match(commercial.details, /No Category 1 medical.*newest is Category 3/);
+  assert.match(commercial.details, /current medical is Category 3.*need Category 1/);
 });
 
-test('medical category: a Category 1 medical covers both; the newest accepted medical counts', () => {
+test('medical in effect: a newer Category 3 ends an older Category 1 (CAR 404.04 (5)(c))', () => {
   const data = base({
     certs: [ppl, cplCert, medicalOf('2025-03-14', 'Category 1'), medicalOf('2026-03-14', 'Category 3')],
   });
-  // Commercial uses the older Category 1 medical (12 months from 2025-03), private the newer Category 3.
-  assert.strictEqual(line(data, 'Medical, commercial').until, '2026-03-31');
+  // The older Category 1 would still run until 2026-03-31, but it ended when the newer medical was issued.
+  const commercial = line(data, 'Medical, commercial');
+  assert.strictEqual(commercial.status, 'Not recorded');
+  assert.strictEqual(commercial.until, null);
+  assert.match(commercial.details, /current medical is Category 3 \(exam 2026-03-14\)/);
+  assert.match(commercial.details, /older Category 1 medical \(exam 2025-03-14\) ended when the newer one was issued/);
   assert.strictEqual(line(data, 'Medical, private').until, '2031-03-31');
+  // The other way round, an upgrade: the newer Category 1 counts for both.
+  const up = base({ certs: [ppl, cplCert, medicalOf('2025-03-14', 'Category 3'), medicalOf('2026-03-14', 'Category 1')] });
+  assert.strictEqual(line(up, 'Medical, commercial').until, '2027-03-31');
+  assert.strictEqual(line(up, 'Medical, private').until, '2031-03-31');
+  // A medical dated after today is not in effect yet.
+  const future = base({ certs: [ppl, cplCert, medicalOf('2026-03-14', 'Category 1'), medicalOf('2027-01-01', 'Category 3')] });
+  assert.strictEqual(line(future, 'Medical, commercial').until, '2027-03-31');
+});
+
+test('medical in effect: two medicals on the same date, the lower category counts, with a note', () => {
+  const data = base({ certs: [ppl, cplCert, medicalOf('2026-03-14', 'Category 1'), medicalOf('2026-03-14', 'Category 3')] });
+  assert.strictEqual(line(data, 'Medical, commercial').status, 'Not recorded');
+  const priv = line(data, 'Medical, private');
+  assert.strictEqual(priv.until, '2031-03-31');
+  assert.match(priv.details, /Two medicals on the same date \(Category 3 and Category 1\): the lower category counts/);
+  // The same category twice is not worth a note.
+  const twice = line(base({ certs: [ppl, medicalOf('2026-03-14', 'Category 3'), medicalOf('2026-03-14', 'Category 3')] }), 'Medical, private');
+  assert.doesNotMatch(twice.details, /Two medicals/);
 });
 
 test('medical category: a student permit accepts Category 4; a PPL does not', () => {
@@ -753,10 +776,16 @@ test('medical category: a student permit accepts Category 4; a PPL does not', ()
   assert.strictEqual(noPpl.status, 'Not recorded');
 });
 
-test('medical category: a medical without a category counts, with a note', () => {
-  const l = line(base({ certs: [ppl, cert('Medical', '2026-03-14')] }), 'Medical, private');
-  assert.strictEqual(l.until, '2031-03-31');
-  assert.match(l.details, /No medical category entered/);
+test('medical category: a medical without a category is ignored, with a note', () => {
+  const none = cert('Medical', '2026-03-14');
+  // Alone: nothing to go by, so Check data.
+  const alone = line(base({ certs: [ppl, none] }), 'Medical');
+  assert.strictEqual(alone.status, 'Check data');
+  assert.match(alone.details, /No medical with a category.*medical of 2026-03-14.*Enter its category/);
+  // Next to an older medical with a category: the older one counts, and the note says what was ignored.
+  const l = line(base({ certs: [ppl, medicalOf('2024-01-10', 'Category 1'), none] }), 'Medical, private');
+  assert.strictEqual(l.until, '2029-01-31');
+  assert.match(l.details, /Ignored, because no medical category is entered: the medical of 2026-03-14/);
   assert.strictEqual(get('medicalNumber_')('Category 3'), 3);
   assert.strictEqual(get('medicalNumber_')(''), null);
 });
