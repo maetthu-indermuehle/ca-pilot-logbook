@@ -43,8 +43,10 @@ jobs:
       - name: Build the folder to push
         # The manifest of the repository stays as it is. Only the CI spreadsheet gets
         # "executionApi" (access: only the owner), which `clasp run` needs.
+        env:
+          SCRIPT_ID: ${{ vars.SELFTEST_SCRIPT_ID }}
         run: |
-          [ -n "${{ vars.SELFTEST_SCRIPT_ID }}" ] || { echo "The variable SELFTEST_SCRIPT_ID is not set in the environment selftest"; exit 1; }
+          [ -n "$SCRIPT_ID" ] || { echo "The variable SELFTEST_SCRIPT_ID is not set in the environment selftest"; exit 1; }
           mkdir build
           cp -R src/. build/
           python3 - <<'PY'
@@ -54,7 +56,7 @@ jobs:
           d['executionApi'] = {'access': 'MYSELF'}
           json.dump(d, open(p, 'w'), indent=2)
           PY
-          echo '{"scriptId":"${{ vars.SELFTEST_SCRIPT_ID }}","rootDir":"build"}' > .clasp.json
+          echo "{\"scriptId\":\"$SCRIPT_ID\",\"rootDir\":\"build\"}" > .clasp.json
 
       - name: Install clasp and sign in
         env:

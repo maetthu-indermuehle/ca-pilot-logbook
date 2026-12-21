@@ -20,11 +20,35 @@ const fs = require('node:fs');
 
 const keys = (process.argv[2] || '').split(',').map((k) => k.trim()).filter((k) => k && k !== 'everything');
 
+/** One argument of a command line is limited to 128 KB on Linux; stay well below it. */
+const MAX_PARAMS_LENGTH = 100000;
+
+/**
+ * The state of the self-test grows with its failures. A badly failing run is the one that
+ * matters most, so when the state gets too big, it keeps the first 30 failures (cut to 500
+ * characters each) and the first 100 warnings, and says so.
+ */
+function fit(params) {
+  if (JSON.stringify(params).length <= MAX_PARAMS_LENGTH) return params;
+  return params.map(function (p) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.failures)) return p;
+    const cut = function (list, n) { return list.slice(0, n).map(function (x) { return String(x).slice(0, 500); }); };
+    const trimmed = Object.assign({}, p, { failures: cut(p.failures, 30), warnings: cut(p.warnings || [], 100) });
+    if (p.failures.length > 30) trimmed.failures.push('... and ' + (p.failures.length - 30) + ' more failures, cut to keep the call small.');
+    return trimmed;
+  });
+}
+
 /** Runs one function of the script and returns what it returned. Throws with the script's error. */
 function run(name, params) {
-  const out = spawnSync('clasp', ['--json', 'run', name, '-p', JSON.stringify(params)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const args = JSON.stringify(fit(params));
+  if (args.length > MAX_PARAMS_LENGTH) throw new Error(name + ': the state is too big for a command line (' + args.length + ' characters).');
+  const out = spawnSync('clasp', ['--json', 'run', name, '-p', args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 * 1024 * 1024 });
+  if (out.error) throw new Error(name + ': clasp could not run: ' + out.error.message);
   const text = out.stdout || '';
-  const start = text.indexOf('{');
+  // The answer is indented JSON: its opening brace is alone on a line. Anything clasp prints before is skipped.
+  const start = Math.max(text.search(/^\{$/m), 0);
   let result;
   try {
     result = JSON.parse(text.slice(start));
