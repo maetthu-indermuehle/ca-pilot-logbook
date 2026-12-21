@@ -421,7 +421,7 @@ The items, in short (the exact rules and sources are in [regulations.md](../deve
 
 Shows the progress towards the rating chosen in Settings ("Rating I am working towards"). Only the **Night rating** exists so far. Each requirement of Standard 421.42 shows Done, Required and a status (Met or In progress):
 
-- 10 h night time, of which 5 h dual, 2 h dual cross-country and 5 h solo, and 10 solo night take-offs and landings;
+- 10 h night time, of which 5 h dual, 2 h dual cross-country and 5 h solo, and 10 solo night take-offs and landings. Solo means you were the only flight crew member (CAR 400.01). A night flight with a name in Co-pilot / Passenger is not counted as solo, because nobody may be carried at night before you have the rating: leave the field empty or write `SELF` when you flew alone;
 - 10 h dual instrument time (hood and IMC on dual flights, plus up to 5 h simulator);
 - 20 h in total, and the qualifying flight within 12 months of applying (a Certifications row of kind Flight test, Type Night rating).
 

@@ -107,8 +107,16 @@ The `Expiry` column in `Certifications` stays simple: printed expiry, or the pri
 | Night flight time | 10 h | Night columns |
 | of which dual | 5 h | Night dual |
 | of which dual cross-country | 2 h | Cross-country night dual |
-| of which solo | 5 h | Night PIC (without a night rating, night PIC is always solo) |
-| Solo night take-offs, circuits and landings | 10 | Night take-offs and night landings on night PIC flights (the lower of the two counts) |
+| of which solo | 5 h | Night PIC on flights without a name in Co-pilot / Passenger (see below) |
+| Solo night take-offs, circuits and landings | 10 | Night take-offs and night landings on those flights, not on a flight that also has dual time at night (the lower of the two counts) |
+
+**Solo [Decided, 2026-12-21, #43 finding 11, option D].** CAR 400.01: "solo flight time means, with respect to the flight time necessary to acquire a permit, licence or rating, (a) in the case of a pilot, the flight time during which the pilot is the sole flight crew member" (Justice Canada's official XML, read 2026-12-19; Standard 421.42 itself could not be read by a machine, the requirements in the table are from the 2026-11-29 reading). So a passenger who is not crew would not stop a flight from being solo, but the owner's rule is that nobody may be carried at night as PIC before the night rating (from the owner's own training, not from a text we read), so a name in Co-pilot / Passenger on a night PIC flight means flight crew: an instructor or a safety pilot. The logbook therefore:
+
+- counts night PIC time as solo, and says on the line what solo means;
+- does **not** count a night PIC flight with a name in Co-pilot / Passenger (`SELF` or empty means alone), and lists those flights with their hours, so the pilot can remove a wrong name;
+- counts the PIC hours of a flight with both dual and PIC time at night as solo hours, but not its take-offs and landings (they cannot be told apart), and lists the flight "check by hand".
+
+There is no solo marker in the data. If solo time is needed for more than the night rating (the commercial licence, #10), a solo column would be the real answer.
 | Dual instrument time | 10 h | Hood, actual IMC, simulator or FTD |
 | of which instrument ground time | at most 5 h | Simulator or FTD |
 

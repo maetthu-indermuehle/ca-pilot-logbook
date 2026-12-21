@@ -265,13 +265,14 @@ function LOGBOOK_NIGHT_RATING(flights, certifications, today, workingRating) {
 /** Builds the input of nightRatingLines_ from the raw tab values. */
 function nightRatingInput_(tabs, today, toDay) {
   const nightKeys = flightTimeKeys_({ periods: ['Night'] });
-  const keys = ['date', 'xcNightDual', 'nightTakeoffs', 'nightLandings', 'hood', 'imc', 'sim', 'dualReceived']
+  const keys = ['date', 'copilot', 'xcNightDual', 'nightTakeoffs', 'nightLandings', 'hood', 'imc', 'sim', 'dualReceived']
     .concat(roleKeys_('Dual'), nightKeys)
     .filter(function (k, i, all) { return all.indexOf(k) === i; });
 
   const flights = tableObjects_('flights', tabs.flights, keys, 'date').map(function (f) {
     return {
       date: toDay(f.date),
+      copilot: String(f.copilot === undefined || f.copilot === null ? '' : f.copilot).trim(),
       dual: sumOf_(f, roleKeys_('Dual')) + sumOf_(f, ['dualReceived']),
       nightTotal: sumOf_(f, nightKeys),
       nightDual: sumOf_(f, ['seNightDual', 'meNightDual']),
