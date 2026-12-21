@@ -1,0 +1,79 @@
+name: Self-test in Google
+
+# Runs the self-test (Logbook > Developer > Self-test) in a separate CI spreadsheet, through
+# the Apps Script API, for the branch it is started on. Started by hand only (Actions > Self-test
+# in Google > Run workflow, or `gh workflow run self-test.yml --ref <branch> -f parts=backup`).
+# It never touches the template or a real logbook: it pushes the branch's code to the CI
+# spreadsheet named by SELFTEST_SCRIPT_ID, and the self-test works in a throwaway spreadsheet
+# and folder of its own. One-time setup: docs/developer/self-test-ci.md.
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: 'Parts to run, comma separated (for example backup or setup,flights), or everything'
+        required: true
+        default: 'backup'
+
+# Never two runs at once: they would push different code to the same CI spreadsheet.
+concurrency:
+  group: self-test
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    name: Self-test in Google
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: selftest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Tests and personal data check
+        run: |
+          node --test
+          scripts/check-personal-data.sh
+
+      - name: Build the folder to push
+        # The manifest of the repository stays as it is. Only the CI spreadsheet gets
+        # "executionApi" (access: only the owner), which `clasp run` needs.
+        env:
+          SCRIPT_ID: ${{ vars.SELFTEST_SCRIPT_ID }}
+        run: |
+          [ -n "$SCRIPT_ID" ] || { echo "The variable SELFTEST_SCRIPT_ID is not set in the environment selftest"; exit 1; }
+          mkdir build
+          cp -R src/. build/
+          python3 - <<'PY'
+          import json
+          p = 'build/appsscript.json'
+          d = json.load(open(p))
+          d['executionApi'] = {'access': 'MYSELF'}
+          json.dump(d, open(p, 'w'), indent=2)
+          PY
+          echo "{\"scriptId\":\"$SCRIPT_ID\",\"rootDir\":\"build\"}" > .clasp.json
+
+      - name: Install clasp and sign in
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          npm install -g @google/clasp@3.4.1
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Push the code to the CI spreadsheet
+        run: clasp push --force
+
+      - name: Run the self-test
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: node scripts/self-test-ci.js "$PARTS"
+
+      - name: Remove the sign-in
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"
