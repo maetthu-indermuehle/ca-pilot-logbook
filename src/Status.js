@@ -308,12 +308,15 @@ function recurrentLine_(d) {
   let details = labels[e.kind] + ' ' + dayText_(e.date);
   if (e.kind === CERT_KIND_RECURRENT && e.option) details += ', ' + e.option;
   else if (e.type) details += ', ' + e.type;
-  const result = dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.' + ipcHint);
+  const result = dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.');
+  // The IPC hint is only worth showing while the line needs attention (a pilot with a yearly IPC
+  // would otherwise see it for good).
+  if (result.status !== STATUS_CURRENT) result.details += ipcHint;
   if (!licenceNewer) return result;
   if (result.status === STATUS_EXPIRED) {
     return plainLine_('Recurrent training', STATUS_CHECK, 'The last recorded entry, ' + details + ', ran out on ' + dayText_(result.validUntil) + '. ' + licenceText + ipcHint);
   }
-  result.details = details + '. ' + licenceText + ipcHint;
+  result.details = details + '. ' + licenceText + (result.status !== STATUS_CURRENT ? ipcHint : '');
   return result;
 }
 
