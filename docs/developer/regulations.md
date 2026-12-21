@@ -109,7 +109,6 @@ The `Expiry` column in `Certifications` stays simple: printed expiry, or the pri
 | of which dual cross-country | 2 h | Cross-country night dual |
 | of which solo | 5 h | Night PIC on flights without a name in Co-pilot / Passenger (see below) |
 | Solo night take-offs, circuits and landings | 10 | Night take-offs and night landings on those flights, not on a flight that also has dual time at night (the lower of the two counts) |
-
 | Dual instrument time | 10 h | Hood, actual IMC, simulator or FTD |
 | of which instrument ground time | at most 5 h | Simulator or FTD |
 
