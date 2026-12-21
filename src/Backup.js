@@ -27,6 +27,10 @@ const BACKUP_KEEP_AUTOMATIC = 10;
 
 /** The files that hold key and value rows (not a table with columns). Each has the header "key,value". */
 const BACKUP_KEY_VALUE_FILES = ['pilot', 'settings', 'print-settings', 'costs-inputs', 'summary-previous', 'script-memory'];
+/** The [key, value] files that keep rows with an empty value: a blank there differs from the template's default. */
+const BACKUP_KEEP_BLANK_FILES = ['settings', 'print-settings', 'costs-inputs'];
+/** Settings that are never valid blank: a blank from a backup leaves the template's value. */
+const RESTORE_NEVER_BLANK_SETTINGS = ['mainCurrency'];
 /** The two Pilot sections: the file name (without .csv) and the key in PILOT_SECTIONS. */
 const BACKUP_PILOT_SECTION_FILES = { 'pilot-addresses': 'addresses', 'pilot-logbooks': 'logbooks' };
 
@@ -308,8 +312,15 @@ function backupAssemble_(snapshot) {
     add(file + '.csv', section.columns.map(function (c) { return c.key; }), (snapshot.pilotSections || {})[key] || []);
   });
   BACKUP_KEY_VALUE_FILES.forEach(function (file) {
-    // Rows without a value are left out too: an empty setting is the same as no row.
-    const rows = ((snapshot.keyValues || {})[file] || []).filter(function (r) { return r[1] !== '' && r[1] !== null && r[1] !== undefined; });
+    // Settings keep their empty rows: a setting the pilot cleared on purpose (a blank title line,
+    // no Costs date limits) must come back blank, not as the template's default. A row that is
+    // missing means "not known when the backup was made" and keeps the default (code review of
+    // 1.0.0, finding 10). In the other files an empty value is the same as no row.
+    const keepBlank = BACKUP_KEEP_BLANK_FILES.indexOf(file) !== -1;
+    const rows = ((snapshot.keyValues || {})[file] || []).filter(function (r) {
+      if (r[1] === null || r[1] === undefined) return false;
+      return keepBlank || r[1] !== '';
+    });
     add(file + '.csv', ['key', 'value'], rows);
   });
   files.unshift({
@@ -359,7 +370,18 @@ function checkBackup_(files, schemaVersion) {
   backupFileNames_().forEach(function (name) {
     if (name === BACKUP_INFO_FILE) return;
     if (files[name] === undefined) {
-      warnings.push('The backup has no ' + name + ', so that part stays empty.');
+      // The info file says how many rows each file had. A file that had rows and is gone
+      // means the ZIP lost it (a partial extract, a hand-edited ZIP): restoring would quietly
+      // drop those entries. A file with no rows, or one an older backup didn't list, is fine.
+      // A damaged count (not a number) is treated as rows, the safe side.
+      const n = info.counts[name];
+      if (n !== undefined && n !== 0) {
+        errors.push('The backup has no ' + name + ', but its info file says it held ' +
+          (isNaN(n) ? 'rows' : n + (n === 1 ? ' row' : ' rows')) +
+          '. The backup is incomplete. Use the original ZIP file, or an older backup.');
+      } else {
+        warnings.push('The backup has no ' + name + ', so that part stays empty.');
+      }
       return;
     }
     if (info.counts[name] === undefined) return;
@@ -475,28 +497,77 @@ function backupParse_(files, schemaVersion) {
 // Automatic backups
 // ---------------------------------------------------------------------------
 
-/** Name of a backup file in Drive. `automatic` is for the ones the script makes by itself. Parts: year, month, day, hour, minute. */
-function backupFileName_(automatic, parts) {
-  const two = function (n) { return String(n).padStart(2, '0'); };
-  return 'Logbook ' + (automatic ? 'automatic backup ' : 'backup ') +
-    parts.year + '-' + two(parts.month) + '-' + two(parts.day) + ' ' + two(parts.hour) + two(parts.minute) + '.zip';
+/**
+ * The logbook's name as it appears in a backup file name: characters Drive
+ * file names dislike become spaces, runs of spaces become one, and it is cut
+ * to 60 characters. Empty when the spreadsheet has no usable name.
+ */
+function backupNamePart_(logbookName) {
+  const text = String(logbookName === undefined || logbookName === null ? '' : logbookName)
+    .replace(/[\\\/:*?"<>|()\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Cut by characters, not UTF-16 units, so an emoji is never split in half.
+  return Array.from(text).slice(0, 60).join('').trim();
 }
 
 /**
- * Which automatic backups to delete so only the newest `keep` stay. Only
- * files whose name is an automatic backup name count; manual backups and
- * anything else in the folder are never listed. The newest is found by the
- * date and time in the name, which sorts as text.
- *
- * @param {string[]} names File names in the backup folder.
- * @param {number=} keep Default BACKUP_KEEP_AUTOMATIC.
- * @return {string[]} Names to delete.
+ * Name of a backup file in Drive. `automatic` is for the ones the script makes
+ * by itself. Parts: year, month, day, hour, minute. The logbook's name goes
+ * at the end, in parentheses, so backups of two logbooks can be told apart.
  */
-function automaticBackupsToDelete_(names, keep) {
+function backupFileName_(automatic, parts, logbookName) {
+  const two = function (n) { return String(n).padStart(2, '0'); };
+  const who = backupNamePart_(logbookName);
+  return 'Logbook ' + (automatic ? 'automatic backup ' : 'backup ') +
+    parts.year + '-' + two(parts.month) + '-' + two(parts.day) + ' ' + two(parts.hour) + two(parts.minute) +
+    (who ? ' (' + who + ')' : '') + '.zip';
+}
+
+/** The start of the Drive description every backup file gets; the spreadsheet's ID follows. */
+const BACKUP_DESCRIPTION_PREFIX = 'ca-pilot-logbook backup of spreadsheet ';
+
+/** The Drive description of a backup file: it says which logbook (spreadsheet ID) made it. The pruning matches on it, so a renamed sheet or file still counts. */
+function backupDescription_(spreadsheetId) {
+  return BACKUP_DESCRIPTION_PREFIX + spreadsheetId;
+}
+
+/** The spreadsheet ID in a backup file's description; empty when the description is not one of ours (older backups have none). */
+function backupDescriptionId_(description) {
+  const text = String(description === undefined || description === null ? '' : description);
+  return text.indexOf(BACKUP_DESCRIPTION_PREFIX) === 0 ? text.slice(BACKUP_DESCRIPTION_PREFIX.length).trim() : '';
+}
+
+/** "YYYY-MM-DD HHMM" from the name of an automatic backup (with or without the logbook's name), or '' for any other name. */
+function automaticBackupKey_(name) {
+  const m = /^Logbook automatic backup (\d{4}-\d{2}-\d{2} \d{4})( \(.*\))?\.zip$/.exec(String(name));
+  return m ? m[1] : '';
+}
+
+/**
+ * Which automatic backups to delete so only the newest `keep` of this logbook
+ * stay. A file counts only when its name is an automatic backup name AND its
+ * description names this logbook's spreadsheet (`ownId`). Everything else is
+ * never listed: manual backups, the backups of another logbook in the same
+ * folder, backups made before the description existed, renamed files, other
+ * files. The newest is found by the date and time in the name, which sorts as
+ * text. Returns the entries of `files` to delete (not names, so two files with
+ * the same name are told apart).
+ *
+ * @param {{name: string, description: string}[]} files The files in the backup folder (other properties are passed through).
+ * @param {string} ownId The ID of this logbook's spreadsheet.
+ * @param {number=} keep Default BACKUP_KEEP_AUTOMATIC.
+ * @return {object[]} The entries to delete.
+ */
+function automaticBackupsToDelete_(files, ownId, keep) {
   const n = keep === undefined ? BACKUP_KEEP_AUTOMATIC : keep;
-  const own = names
-    .filter(function (name) { return /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(name); })
-    .sort()
-    .reverse();
+  if (!ownId) return [];
+  const own = files
+    .filter(function (f) { return automaticBackupKey_(f.name) !== '' && backupDescriptionId_(f.description) === ownId; })
+    .sort(function (a, b) {
+      const ka = automaticBackupKey_(a.name);
+      const kb = automaticBackupKey_(b.name);
+      return ka < kb ? 1 : ka > kb ? -1 : 0;
+    });
   return own.slice(n);
 }

@@ -311,14 +311,14 @@ One table for everything dated that you hold or did: permits, licences, ratings,
 | Kind | What to fill in | Used by the Dashboard |
 |---|---|---|
 | Permit | Type (Student pilot permit, Pilot permit), Category, Date of issue, number | Medical (student privileges) |
-| Licence | Type (Private, Commercial or Airline transport pilot licence), Category (one row per category: aeroplane and helicopter are two licences), Date of issue, number | Medical, night rating progress (the PPL date), recurrent training (a flight test, option (f)) |
+| Licence | Type (Private, Commercial or Airline transport pilot licence), Category (one row per category: aeroplane and helicopter are two licences), Date of issue, number | Medical, night rating progress (the PPL date). It does not start your recurrent training: record your flight test as a Flight test. |
 | Rating | Type (Night rating, VFR over-the-top rating, Aircraft class rating, Instrument rating, ...), Category, Class for a class rating, Date | The night rating switches on the night passenger line, the instrument rating the IFR line |
 | Type rating | Type (the aircraft type), Date | |
 | Flight review | Date, Type (the permit or licence), instructor and their licence number, the scan of the signed certification | 5-year recency, recurrent training |
 | PSTAR | Date | 5-year recency (together with a flight review) |
 | Recurrent training | Date, **Option** (a) to (g) from Standard 421.05 (2), Description, the scan | Recurrent training |
-| Flight test | Date, Type (what the test was for, for example Night rating), examiner | Night rating (the qualifying flight), recurrent training |
-| Instrument test or IPC | Date, examiner | IFR recency, recurrent training |
+| Flight test | Date the test was **passed**, Type (what the test was for, for example Night rating or Instrument rating), examiner | Night rating (the qualifying flight), recurrent training, and with the type Instrument rating the IFR recency |
+| Instrument test or IPC | Date the check was passed, examiner | IFR recency. For your instrument rating flight test, use a Flight test with the type Instrument rating instead. |
 | Medical | **Medical category**, Date of the exam, Printed expiry if there is one | Medical |
 | Language proficiency | Type (the language, for example English or French), **Level**, **Issued by**, examiner, Date, Printed expiry if any | Record only |
 | Radio certificate | Type (Radio operator certificate), Issued by, number, Date | Record only |
@@ -339,7 +339,7 @@ One table for everything dated that you hold or did: permits, licences, ratings,
 | Date in the future. | The date is after today. |
 | Option missing. | Recurrent training without the option (a) to (g). |
 | Date of birth missing in the Pilot tab. | A medical without a printed expiry, so the expiry can't be calculated. |
-| Medical category missing. | A medical without a category. |
+| Medical category missing. | A medical without a category. The Dashboard ignores it until you enter the category (with no other medical, it shows Check data). |
 
 ## 12. The Pilot tab
 
@@ -407,12 +407,12 @@ Each line has an Item, a Status, Valid until, Days left and Details. The colours
 
 The items, in short (the exact rules and sources are in [regulations.md](../developer/regulations.md)):
 
-- **Medical:** one line per set of privileges you hold (commercial, private, student permit), from your newest medical with an accepted category. Private: 60 months under 40, 24 months from 40, to the end of the month. Commercial: 12 months (6 months from 60). A printed expiry always caps the date.
+- **Medical:** one line per set of privileges you hold (commercial, private, student permit), from your newest medical (a new medical ends the older one, whatever its category: a Category 3 after a Category 1 ends your commercial privileges). A medical needs its category, or it is ignored and the Dashboard says so. Record a medical once it is issued. Private: 60 months under 40, 24 months from 40, to the end of the month. Commercial: 12 months (6 months from 60). A printed expiry always caps the date.
 - **5-year recency (CAR 401.05 (1)):** a flight as PIC or co-pilot within the last 5 years, or a flight review and PSTAR within the last 12 months. Dual flights don't count.
-- **Recurrent training (CAR 401.05 (2)(a)):** within the last 24 months: a recurrent training entry, a flight review, a flight test, a licence flight test or an instrument test.
+- **Recurrent training (CAR 401.05 (2)(a)):** within the last 24 months: a recurrent training entry, a flight review or a flight test. The date counts on which you passed it, not the date a licence was issued. If you only recorded the licence, the line says **Check data** until you add the flight test.
 - **Passengers, day:** per aircraft class, 5 take-offs and 5 landings (day or night) in the last 6 months.
 - **Passengers, night:** per class, 5 night take-offs and 5 night landings in the last 6 months. Only shown once you hold a night rating.
-- **IFR recency:** only once you hold an instrument rating. A test or IPC within 24 months, and from the 7th month on, 6 approaches in the last 6 months.
+- **IFR recency:** only once you hold an instrument rating. A test or IPC within 24 months (the date you passed it, not the date the rating was issued: record it as a Flight test with the type Instrument rating, or as an Instrument test or IPC), and from the 7th month on, 6 approaches in the last 6 months. A rating without a recorded test shows **Check data**.
 - **Rental:** one line per operator and type you have flown (see section 10).
 
 **Periods end the day before.** Something done on 2025-03-10 with a 24-month period is valid through 2027-03-09. That is the safe reading of "within the 24 months preceding the flight". Medicals end at a month end.
@@ -421,7 +421,7 @@ The items, in short (the exact rules and sources are in [regulations.md](../deve
 
 Shows the progress towards the rating chosen in Settings ("Rating I am working towards"). Only the **Night rating** exists so far. Each requirement of Standard 421.42 shows Done, Required and a status (Met or In progress):
 
-- 10 h night time, of which 5 h dual, 2 h dual cross-country and 5 h solo, and 10 solo night take-offs and landings;
+- 10 h night time, of which 5 h dual, 2 h dual cross-country and 5 h solo, and 10 solo night take-offs and landings. Solo means you were the only flight crew member (CAR 400.01). A night flight with a name in Co-pilot / Passenger is not counted as solo, because nobody may be carried at night before you have the rating: leave the field empty or write `SELF` when you flew alone;
 - 10 h dual instrument time (hood and IMC on dual flights, plus up to 5 h simulator);
 - 20 h in total, and the qualifying flight within 12 months of applying (a Certifications row of kind Flight test, Type Night rating).
 
@@ -495,20 +495,20 @@ Your logbook is a legal record. Keep more than one copy.
 
 ### Backup files (export and restore)
 
-**Logbook > Backup > Export backup now** saves one ZIP in the **Logbook backups** folder, named "Logbook backup YYYY-MM-DD HHMM.zip". The dialog shows how many rows each tab has and gives you a **Download** link, so you can keep a copy outside Google.
+**Logbook > Backup > Export backup now** saves one ZIP in the **Logbook backups** folder, named "Logbook backup YYYY-MM-DD HHMM (name of your spreadsheet).zip". The name of the spreadsheet is in the file name so you can tell the backups of two logbooks apart. The dialog shows how many rows each tab has and gives you a **Download** link, so you can keep a copy outside Google.
 
 The ZIP holds one plain CSV file per tab (flights, aircraft, aircraft types, airports, operators, checkouts, expenses, certifications), the Pilot tab, your Settings, Print Settings, Costs inputs, the previous totals of the Summary tab, and `backup-info.csv` (version, date, row count per file). Calculated columns are not saved, because they are recomputed. Dates are written as YYYY-MM-DD. The CSV files open in Excel and any text editor, so your data stays readable without this logbook.
 
 **The backup holds your personal details and your flights in plain text. Keep it somewhere private.**
 
-**Logbook > Backup > Automatic backups...** lets you choose Off, Weekly (Mondays) or Monthly (the 1st). The logbook then saves a "Logbook automatic backup ..." ZIP around 3 a.m. and keeps the newest 10; older ones go to the Drive bin. Backups you make by hand are never deleted. The first time, Google asks for one more permission (to run when you are not there). A copy of the spreadsheet does not copy the schedule: turn it on again in the copy.
+**Logbook > Backup > Automatic backups...** lets you choose Off, Weekly (Mondays) or Monthly (the 1st). The logbook then saves a "Logbook automatic backup ..." ZIP around 3 a.m. and keeps the newest 10 of this logbook; older ones go to the Drive bin. Each automatic backup says in its Drive description which spreadsheet made it, and only those are ever deleted: backups you make by hand, the backups of another logbook in the same folder, and backups made before version 1.0.1 (which have no such description) are never deleted. Delete old ones yourself if you no longer need them. The first time, Google asks for one more permission (to run when you are not there). A copy of the spreadsheet does not copy the schedule: turn it on again in the copy.
 
 **Restoring from a backup file:**
 
 1. Start with an **empty** logbook: a new copy of the template, or your own logbook after **Logbook > Developer > Purge all entries...** (the purge saves a backup copy first). A restore into a logbook that already has entries is refused. There is no merging or overwriting.
 2. Run **Logbook > Backup > Restore from backup...**, choose the ZIP (download it from Drive first if it is not on your computer) and click **Restore**. It takes a few minutes. Keep the window open.
-3. The logbook checks the whole file before it writes anything. If something is wrong, it says what, and nothing is changed.
-4. Your Settings, Print Settings and Costs inputs are replaced by the values in the backup. At the end the setup runs, which also brings an older backup up to date. Columns that did not exist when the backup was made stay empty. Columns this version does not know are skipped and listed.
+3. The logbook checks the whole file before it writes anything. If something is wrong, it says what, and nothing is changed. A ZIP that is missing a file with entries in it (for example after unpacking and zipping it again by hand) is refused too, so that no entries are lost unnoticed. Use the original ZIP, or an older backup.
+4. Your Settings, Print Settings and Costs inputs are replaced by the values in the backup. A setting you left blank comes back blank. At the end the setup runs, which also brings an older backup up to date. Columns that did not exist when the backup was made stay empty. Columns this version does not know are skipped and listed.
 
 A restore from a backup made with a **newer** logbook version is refused: update the script first.
 

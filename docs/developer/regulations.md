@@ -43,7 +43,9 @@ The holder must have completed a recurrent training program "within the 24 month
 
 So not every option needs an instructor's signature. The self-paced study program only needs the completed copy kept.
 
-**Logbook rule:** current until the latest entry in the `Certifications` recurrent training table + 24 months. Each entry records which option (a) to (g) it is, and links to the scan or completed copy.
+**Logbook rule [Decided, 2026-12-21, #43 finding 2]:** current until the latest **completed** event + 24 months: a Recurrent training row (which records the option (a) to (g) and links to the scan or completed copy), a Flight review (a) or a Flight test (f, the day the test was passed). Passed tests only. What counts is the day something was successfully completed, as CAR 401.05 (2)(a) says ("successfully completed a recurrent training program ... within the 24 months preceding the flight"). The issue date of a licence or rating is not such a day, so Licence and Rating rows never count. A licence row newer than the newest counted entry adds a reminder to record the test or training; it turns the line to **Check data** only when there is no counted entry, or the last one has run out (a pilot who passed the flight test but only recorded the licence). A foreign licence may have had no Canadian flight test, which is why the text asks for "a flight test or written examination".
+
+**An Instrument test or IPC does not count here [Decided, interpretation].** Standard 421.05 (2)(e) names "a training program or Pilot Proficiency Check as required by Parts IV, VI or VII" (quoted from the standard), and CAR 401.05 (3) lists an IPC (c) and a PPC (d) as different things. We found no Transport Canada statement that a standalone IPC is recurrent training, so the logbook does not credit it, on the safe side. A PPC is recorded as Recurrent training, option (e). The other options in the list above are summaries, not word-for-word quotes (the standard's page refuses automated reading); only (e) was checked against the text. An instrument rating flight test is recorded as a Flight test with the type Instrument rating, which counts here as option (f).
 
 ## Carrying passengers (CAR 401.05 (2)(b))
 
@@ -65,6 +67,10 @@ Only relevant once an instrument rating is held.
 - **(3.2)** Keep a record of this for 3 years.
 
 There is **no requirement of 6 hours of instrument time**. Our earlier assumption was wrong.
+
+**Logbook rule [Decided, 2026-12-21, #43 finding 2]:** the Rating row only switches the line on. The 24 months and the seventh-month start both run from the day the test or check was passed, never from the rating's issue date (the instrument rating does not expire since SOR/2019-119; CAR 401.48 is reserved). The date comes from an **Instrument test or IPC** row, or from a **Flight test** row whose type is exactly "Instrument rating" (the dropdown value, not any text that contains "instrument"). A rating with neither shows **Check data** and says what to add. Record passed tests only: a failed attempt is not a qualifying event.
+
+**Boundary [Decided]:** the period ends the day before the anniversary, like every other period in the logbook (see the boundary rule at the top). Interpretation Act s. 28 would count the anniversary day itself (a test on 2024-01-01 counts for a flight on 2026-01-01). The logbook stays one day early on purpose: too early is harmless, too late is not.
 
 ## Medical certificate (CAR 404.04)
 
@@ -88,13 +94,18 @@ The validity period depends on **the permit or licence whose privileges are used
 
 **Logbook rule, current version [Decided]:** the `Certifications` medical row has the exam date. The expiry is calculated for **PPL privileges** (60 months under 40, 24 months at 40 or older, age on the exam date, date of birth from the `Pilot` tab). If the expiry printed on the certificate is typed in, it takes priority.
 
-**Logbook rule, Dashboard [Decided]:** the permits and licences held are read from `Certifications`, and the Dashboard shows one expiry per set of privileges, each from the newest medical whose category is accepted for those privileges (see above; a medical without a category counts, with a note):
+**Logbook rule, Dashboard [Decided]:** the permits and licences held are read from `Certifications`, and the Dashboard shows one expiry per set of privileges, each from **the medical in effect**, the newest one with a category (see below), checked against the category those privileges accept:
 
 - **Commercial privileges** (CPL, MPL or ATPL row): 12 months, or 6 months at 60 or older. At 40 or older, Details also shows the 6-month date for single-pilot operations with passengers, because the logbook can't tell which kind of operation you fly.
 - **Private privileges** (PPL, recreational or pilot permit, and every CPL or ATPL holder under (6.3)): 60 or 24 months. Also used when no permit or licence is recorded, with a note.
 - **Student pilot permit**, only while no PPL or higher is held: 60 months at any age.
 - The age is taken on the exam date. Without a date of birth the shorter period is used, with a note.
 - A **printed expiry** caps every line: no line runs past it. This covers a shorter period endorsed under (9). For a CPL holder whose printed date is the commercial one, the private line comes out too short, which is the safe side.
+
+**The medical in effect [Decided, 2026-12-21, #43 finding 3].** CAR 404.04 (5): a medical certificate is valid from the declaration or examination day "until the earliest of (a) the end of the validity period set out in the table to subsection (6) for the certificate, (b) the end of any shorter validity period endorsed on the certificate by the Minister, and (c) the day on which a new medical certificate is issued to the holder" (Justice Canada's official XML, read 2026-12-19). The text does not limit (c) to the same category, so a newer Category 3 ends an older Category 1 and with it the commercial privileges. So only the **newest** medical (dated on or before today) counts, and each line checks its category against 404.10. If it is not accepted, the line is Not recorded and names the older medical that ended. The logbook has only the exam date; the law switches on the (later) issue date. That ends the older medical a little early, which is the safe side, and a medical issue date column was left out on purpose (a new column, a migration and backup and printout work, for a few days of accuracy in a rare case). The manual says: record a medical once it is issued.
+
+- **Two medicals on the same date:** the lower category counts (Category 3 over Category 1: fewer privileges), with a note to check the data.
+- **A medical without a category is ignored**, and the line says which one. The Certifications check column already shows "Medical category missing." for it. With no other medical, the line is Check data.
 
 The `Expiry` column in `Certifications` stays simple: printed expiry, or the private privileges date.
 
@@ -107,14 +118,22 @@ The `Expiry` column in `Certifications` stays simple: printed expiry, or the pri
 | Night flight time | 10 h | Night columns |
 | of which dual | 5 h | Night dual |
 | of which dual cross-country | 2 h | Cross-country night dual |
-| of which solo | 5 h | Night PIC (without a night rating, night PIC is always solo) |
-| Solo night take-offs, circuits and landings | 10 | Night take-offs and night landings on night PIC flights (the lower of the two counts) |
+| of which solo | 5 h | Night PIC on flights without a name in Co-pilot / Passenger (see below) |
+| Solo night take-offs, circuits and landings | 10 | Night take-offs and night landings on those flights, not on a flight that also has dual time at night (the lower of the two counts) |
 | Dual instrument time | 10 h | Hood, actual IMC, simulator or FTD |
 | of which instrument ground time | at most 5 h | Simulator or FTD |
 
 The instrument time must be "in addition to the 10 hours night flight time". So an hour flown under the hood at night counts toward night time or instrument time, not both.
 
 **Logbook rules, Dashboard [Decided 2026-11-29]:** the logbook can't tell whether hood time was during the night part of a flight, so the overlap (the smaller of the flight's night time and its hood plus IMC time) counts as night time only. Hood and IMC time counts as dual instrument time only on flights with dual time. Simulator or FTD time counts up to 5 hours. The qualifying flight is a `Certifications` row of kind Flight test with the type Night rating. See [dashboard.md](dashboard.md).
+
+**Solo [Decided, 2026-12-21, #43 finding 11, option D].** CAR 400.01: "solo flight time means, with respect to the flight time necessary to acquire a permit, licence or rating, (a) in the case of a pilot, the flight time during which the pilot is the sole flight crew member" (Justice Canada's official XML, read 2026-12-19; Standard 421.42 itself could not be read by a machine, the requirements in the table are from the 2026-11-29 reading). So a passenger who is not crew would not stop a flight from being solo, but the owner's rule is that nobody may be carried at night as PIC before the night rating (from the owner's own training, not from a text we read), so a name in Co-pilot / Passenger on a night PIC flight means flight crew: an instructor or a safety pilot. The logbook therefore:
+
+- counts night PIC time as solo, and says on the line what solo means;
+- does **not** count a night PIC flight with a name in Co-pilot / Passenger (`SELF` or empty means alone), and lists those flights with their hours, so the pilot can remove a wrong name;
+- counts the PIC hours of a flight with both dual and PIC time at night as solo hours, but not its take-offs and landings (they cannot be told apart), and lists the flight "check by hand".
+
+There is no solo marker in the data. If solo time is needed for more than the night rating (the commercial licence, #10), a solo column would be the real answer.
 
 The standard sets **no time window** for the experience and does **not** say that time flown before or during PPL training is excluded.
 

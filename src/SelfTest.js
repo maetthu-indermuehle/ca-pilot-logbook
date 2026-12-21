@@ -639,7 +639,11 @@ function selfTestRecords_(env, t) {
   env.recalc();
   t.equal('Certifications: medical without a category', env.display('certifications', 4, 'check'), 'Medical category missing.');
   env.write('certifications', 4, { medicalCategory: 'Category 3' });
-  env.write('certifications', 5, { kind: CERT_KIND_RECURRENT, date: env.date(2025, 3, 10) });
+  // Three months ago, so the Dashboard's recurrent training line stays Current whenever this runs
+  // (only a completed training counts, not the licence's issue date: code review of 1.0.0, finding 2).
+  const recent = new Date();
+  recent.setMonth(recent.getMonth() - 3);
+  env.write('certifications', 5, { kind: CERT_KIND_RECURRENT, date: recent });
   env.write('certifications', 7, { kind: 'Language proficiency', type: 'French', level: 'Operational', issuedBy: 'Switzerland', date: env.date(2025, 9, 1) });
   env.write('certifications', 8, { kind: 'Radio certificate', type: 'Radio operator certificate', date: env.date(2025, 9, 2) });
   env.recalc();
@@ -725,6 +729,9 @@ function selfTestDashboard_(env, t) {
   const rental = line('Rental: Test Flying Club C152');
   t.ok('Dashboard: rental line', rental, lines.map(function (l) { return l.item; }).join(', '));
   t.ok('Dashboard: no rental line without currency days', !line('Rental: Other Club'));
+  const recurrent = line('Recurrent training');
+  t.ok('Dashboard: recurrent training line counts the training, with a date', recurrent && recurrent.validUntil !== null && recurrent.status !== STATUS_CHECK,
+    recurrent ? recurrent.status + ' ' + recurrent.details : 'missing');
   t.ok('Dashboard: no "Check data" line', !lines.some(function (l) { return l.status === STATUS_CHECK; }),
     lines.filter(function (l) { return l.status === STATUS_CHECK; }).map(function (l) { return l.details; }).join(' '));
 
@@ -1197,6 +1204,30 @@ function selfTestBackup_(env, t) {
   env.sheet('flights').getRange(3, remarksColumn).setValue('\'007, with a comma');
   ss.getRangeByName('Pilot_surname').setValue('Self-test');
   env.sheet('summary').getRange(3, 2).setValue(5);
+  // Two addresses, so the restore below has to make room in a section that a new template has
+  // only one row for (code review of 1.0.0, finding 4).
+  const addressSection = PILOT_SECTIONS.filter(function (s) { return s.key === 'addresses'; })[0];
+  const addressCount = function () { return nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getValues()).length; };
+  const addressesNow = addressCount();
+  if (addressesNow < 2) {
+    pilotSectionRoom_(ss, addressSection, addressesNow + 3);
+    const rows = ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getValues();
+    const free = rows.map(function (r, i) { return r.join('') === '' ? i : -1; }).filter(function (i) { return i !== -1; });
+    free.slice(0, 2 - addressesNow).forEach(function (i, k) {
+      ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').offset(i, 0, 1, 3)
+        .setValues([[new Date(2015 + k, 0, 1), (k + 2) + ' Self-test Road', 'Testville']]);
+    });
+  }
+  const addressesBacked = addressCount();
+  // And a logbook history row, so the last section (which runs to the end of the tab) grows too.
+  const logbooksRange = ss.getRangeByName(PILOT_RANGE_PREFIX + 'logbooks');
+  if (!nonEmptyRows_(logbooksRange.getValues()).length) logbooksRange.offset(0, 0, 1, 2).setValues([['1', new Date(2010, 0, 1)]]);
+  const logbooksBacked = nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'logbooks').getValues()).length;
+  t.ok('Backup: the logbook has two or more addresses to back up', addressesBacked >= 2, addressesBacked + ' addresses');
+  // Settings the pilot cleared on purpose must come back blank, not as the template's default
+  // (code review of 1.0.0, finding 10): a blank title line and no Costs date limits.
+  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue('');
+  env.sheet('costs').getRange(4, 2, 2, 1).clearContent();
   const remarks = [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()];
 
   // Empty rows are not backed up, so a gap between two entries closes up in a restore: compare without them.
@@ -1214,7 +1245,8 @@ function selfTestBackup_(env, t) {
 
   // Export to Drive and read the ZIP back, like the dialog does.
   const result = t.time('  of which: export to Drive', function () { return exportBackup_(ss, true, before); });
-  t.ok('Backup: the file is named like an automatic backup', /^Logbook automatic backup \d{4}-\d{2}-\d{2} \d{4}\.zip$/.test(result.file.getName()), result.file.getName());
+  t.ok('Backup: the file is named like an automatic backup, with the logbook\'s name', automaticBackupKey_(result.file.getName()) !== '' && result.file.getName().indexOf(' (' + backupNamePart_(ss.getName()) + ').zip') !== -1, result.file.getName());
+  t.equal('Backup: the file\'s description names this spreadsheet', backupDescriptionId_(result.file.getDescription()), ss.getId());
   t.equal('Backup: the info counts the flights', result.counts['flights.csv'], flightRows);
   const madeWith = backupInfoParse_(backupUnzip_(Utilities.base64Encode(result.file.getBlob().getBytes()))[BACKUP_INFO_FILE]);
   t.equal('Backup: the info names the release and the structure version', [madeWith.logbookVersion, madeWith.structureVersion], [LOGBOOK_VERSION, SCHEMA_VERSION]);
@@ -1233,18 +1265,31 @@ function selfTestBackup_(env, t) {
   if (isolated) {
     const extra = [];
     const keep = 2;
+    const ownDescription = backupDescription_(ss.getId());
     for (let i = 0; i < keep + 2; i++) {
-      extra.push(folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300.zip', 'x'));
+      const own = folder.createFile('Logbook automatic backup 2001-01-' + String(i + 1).padStart(2, '0') + ' 0300 (self-test).zip', 'x');
+      own.setDescription(ownDescription);
+      extra.push(own);
     }
     const manual = folder.createFile('Logbook backup 2001-01-01 0300.zip', 'x');
-    t.time('  of which: prune', function () { backupPrune_(folder, keep); });
+    manual.setDescription(ownDescription);
+    // Automatic backups the pruning must leave alone: another logbook's, and one without a description. The one without
+    // a description is the oldest of all, so the pruning would delete it if it counted it as its own.
+    const other = folder.createFile('Logbook automatic backup 2001-01-05 0300 (other logbook).zip', 'x');
+    other.setDescription(backupDescription_('some-other-spreadsheet-id'));
+    const old = folder.createFile('Logbook automatic backup 2000-12-31 0300.zip', 'x');
+    t.time('  of which: prune', function () { backupPrune_(folder, ss.getId(), keep); });
     const left = [];
     const it = folder.getFiles();
-    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push(f.getName()); }
-    t.equal('Backup: only the newest ' + keep + ' automatic backups are kept', left.filter(function (n) { return n.indexOf('Logbook automatic backup') === 0; }).length, keep);
-    t.ok('Backup: the manual backup is kept', left.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
-    t.ok('Backup: the newest automatic backup is kept', left.indexOf(result.file.getName()) !== -1);
-    extra.concat([manual]).forEach(function (f) { f.setTrashed(true); });
+    while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) left.push({ name: f.getName(), id: backupDescriptionId_(f.getDescription()) }); }
+    const names = left.map(function (f) { return f.name; });
+    t.equal('Backup: only the newest ' + keep + ' automatic backups of this logbook are kept',
+      left.filter(function (f) { return f.id === ss.getId() && automaticBackupKey_(f.name) !== ''; }).length, keep);
+    t.ok('Backup: the manual backup is kept', names.indexOf('Logbook backup 2001-01-01 0300.zip') !== -1);
+    t.ok('Backup: the newest automatic backup is kept', names.indexOf(result.file.getName()) !== -1);
+    t.ok('Backup: an automatic backup of another logbook is kept', names.indexOf('Logbook automatic backup 2001-01-05 0300 (other logbook).zip') !== -1);
+    t.ok('Backup: an automatic backup without a description is kept', names.indexOf('Logbook automatic backup 2000-12-31 0300.zip') !== -1);
+    extra.concat([manual, other, old]).forEach(function (f) { f.setTrashed(true); });
   }
   result.file.setTrashed(true);
 
@@ -1252,6 +1297,19 @@ function selfTestBackup_(env, t) {
   purgeEntries_(ss, { backup: false, setup: false });
   env.reset();
   t.equal('Backup: after a purge the logbook counts as empty', restoreBlocker_(restoreEntryCounts_(ss)), '');
+  // A new copy of the template has one entry row in the address history. Every Pilot section is
+  // shrunk to one row, the smallest a section can be, so the restore has to make room in each.
+  PILOT_SECTIONS.forEach(function (section) {
+    const range = ss.getRangeByName(PILOT_RANGE_PREFIX + section.key);
+    if (range && range.getNumRows() > 1) range.getSheet().deleteRows(range.getRow() + 1, range.getNumRows() - 1);
+  });
+  t.equal('Backup: the Pilot sections are down to one row',
+    PILOT_SECTIONS.map(function (s) { return ss.getRangeByName(PILOT_RANGE_PREFIX + s.key).getNumRows(); }),
+    PILOT_SECTIONS.map(function () { return 1; }));
+  // A new copy of the template has the defaults there: put them back, so the restore has to clear them.
+  ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').setValue(PRINT_TITLE_LINES[0]);
+  env.sheet('costs').getRange(4, 2).setFormula(COSTS_DEFAULT_FROM_FORMULA);
+  env.sheet('costs').getRange(5, 2).setFormula(COSTS_DEFAULT_TO_FORMULA);
   const lines = [];
   t.time('  of which: restore', function () { restoreWrite_(ss, parsed, lines); });
   env.reset();
@@ -1259,6 +1317,13 @@ function selfTestBackup_(env, t) {
   t.ok('Backup: restoring gives back exactly what was backed up', JSON.stringify(after) === beforeText, selfTestBackupDiff_(before, after));
   t.equal('Backup: text that starts with "=" or "0" stays text',
     [env.sheet('flights').getRange(2, remarksColumn).getValue(), env.sheet('flights').getRange(3, remarksColumn).getValue()], remarks);
+  t.equal('Backup: every logbook history row came back', nonEmptyRows_(ss.getRangeByName(PILOT_RANGE_PREFIX + 'logbooks').getValues()).length, logbooksBacked);
+  t.equal('Backup: every address came back, with an empty row ready below', [addressCount(), ss.getRangeByName(PILOT_RANGE_PREFIX + 'addresses').getNumRows()], [addressesBacked, addressesBacked + 1]);
+  t.equal('Backup: settings cleared on purpose come back blank (title line 1, Costs From and To)',
+    [ss.getRangeByName(PRINT_RANGE_PREFIX + 'titleLine1').getValue()]
+      .concat(env.sheet('costs').getRange(4, 2, 2, 1).getFormulas().map(function (r) { return r[0]; }))
+      .concat(env.sheet('costs').getRange(4, 2, 2, 1).getValues().map(function (r) { return r[0]; })),
+    ['', '', '', '', '']);
   t.ok('Backup: the restore lists the flights', lines.some(function (l) { return l.indexOf('Flights: ' + flightRows + ' rows restored') === 0; }), lines.join(' | '));
   env.recalc();
   t.ok('Backup: the restored logbook counts again', env.sheet('summary').getRange(2, 2).getValue() > 0);

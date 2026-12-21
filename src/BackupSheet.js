@@ -45,10 +45,12 @@ function exportBackup_(ss, automatic, readSnapshot) {
   const name = backupFileName_(automatic, {
     year: Utilities.formatDate(now, zone, 'yyyy'), month: Number(Utilities.formatDate(now, zone, 'MM')), day: Number(Utilities.formatDate(now, zone, 'dd')),
     hour: Number(Utilities.formatDate(now, zone, 'HH')), minute: Number(Utilities.formatDate(now, zone, 'mm')),
-  });
+  }, ss.getName());
   const zip = Utilities.zip(blobs, name);
   const target = folderNextTo_(DriveApp.getFileById(ss.getId()), BACKUP_FOLDER_NAME);
   const file = target.folder.createFile(zip);
+  // The description says which logbook made the file; the pruning deletes only files with its own spreadsheet's ID.
+  file.setDescription(backupDescription_(ss.getId()));
   return { file: file, folder: target.folder, where: target.where, counts: assembled.counts };
 }
 
@@ -252,6 +254,15 @@ function restoreWrite_(ss, parsed, lines) {
     return typeof value === 'string' && value.charAt(0) === '=' ? '\'' + value : value;
   };
 
+  // Room first, before any entry is written. A new template has one entry row in the address
+  // history, so a backup with two addresses used to stop the restore half way, after the
+  // tables were already written (code review of 1.0.0, finding 4). One empty row stays
+  // below the entries, the way the typing script keeps one ready.
+  PILOT_SECTIONS.forEach(function (section) {
+    const rows = parsed.sections[section.key] || [];
+    if (rows.length) pilotSectionRoom_(ss, section, rows.length + 1);
+  });
+
   backupTables_().forEach(function (t) {
     const data = parsed.tables[t.key];
     if (!data || !data.rows.length) return;
@@ -301,17 +312,19 @@ function restoreWrite_(ss, parsed, lines) {
     const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, 3);
     const keys = range.getValues().map(function (r) { return r[0]; });
     const column = sheet.getRange(2, 3, keys.length, 1);
-    const cells = column.getFormulas().map(function (r) { return [r[0]]; });
-    const current = column.getValues();
+    // Start from what is there (a formula stays a formula), then put in the backup's values.
+    // A blank value from the backup is written too: the pilot cleared that setting on purpose.
+    const formulas = column.getFormulas();
+    const cells = column.getValues().map(function (r, i) { return [formulas[i][0] !== '' ? formulas[i][0] : r[0]]; });
     let done = 0;
     kvs.forEach(function (kv) {
       const row = keys.indexOf(kv[0]);
       if (row === -1) return;
+      if (kv[1] === '' && RESTORE_NEVER_BLANK_SETTINGS.indexOf(kv[0]) !== -1) return;
       cells[row][0] = text(kv[1]);
       done++;
     });
-    // Rows with a formula keep it; the others get their value (all in one call).
-    column.setValues(cells.map(function (c, i) { return [c[0] === '' ? current[i][0] : c[0]]; }));
+    column.setValues(cells);
     lines.push(tabByKey_(pair[1]).name + ': ' + done + ' of ' + kvs.length + ' values restored.');
   });
 
@@ -356,7 +369,7 @@ function automaticBackups() {
   };
   const html = '<div style="font:13px Arial">' +
     '<p>The logbook saves a backup ZIP in the "' + printEscape_(BACKUP_FOLDER_NAME) + '" folder by itself, at night. ' +
-    'The newest ' + BACKUP_KEEP_AUTOMATIC + ' automatic backups are kept; older ones are moved to the Drive bin. Backups you make with Export backup now are never deleted.</p>' +
+    'The newest ' + BACKUP_KEEP_AUTOMATIC + ' automatic backups of this logbook are kept; older ones are moved to the Drive bin. Backups you make with Export backup now, backups of other logbooks and backups made before version 1.0.1 are never deleted.</p>' +
     radio('off', 'Off') + radio('weekly', 'Weekly (Mondays)') + radio('monthly', 'Monthly (the 1st)') +
     '<p><button id="go" onclick="save()">Save</button></p><div id="out" style="white-space:pre-wrap"></div>' +
     '<p style="color:#555">A copy of this spreadsheet does not copy the schedule: turn it on again in the copy. ' +
@@ -388,21 +401,26 @@ function setAutomaticBackup(choice) {
   return 'Saved: ' + choice + ' backups, around 3 a.m. (spreadsheet time zone).';
 }
 
-/** Run by the schedule: makes an automatic backup, then deletes the oldest ones beyond the limit. */
+/** Run by the schedule: makes an automatic backup, then deletes the oldest ones of this logbook beyond the limit. */
 function automaticBackup() {
-  const result = exportBackup_(SpreadsheetApp.getActiveSpreadsheet(), true);
-  backupPrune_(result.folder);
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const result = exportBackup_(ss, true);
+  backupPrune_(result.folder, ss.getId());
 }
 
-/** Moves the oldest automatic backups in the folder to the bin (see automaticBackupsToDelete_). */
-function backupPrune_(folder, keep) {
-  const byName = {};
-  const files = folder.getFiles();
-  while (files.hasNext()) {
-    const f = files.next();
-    (byName[f.getName()] = byName[f.getName()] || []).push(f);
+/**
+ * Moves the oldest automatic backups of the logbook with this spreadsheet ID
+ * to the bin (see automaticBackupsToDelete_). Files of other logbooks, files
+ * without our description and files made by hand are never touched.
+ */
+function backupPrune_(folder, ownId, keep) {
+  const files = [];
+  const it = folder.getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    const name = f.getName();
+    // Only automatic backup names can be pruned, so only they need the (slower) description.
+    if (automaticBackupKey_(name) !== '') files.push({ name: name, description: f.getDescription(), file: f });
   }
-  automaticBackupsToDelete_(Object.keys(byName), keep).forEach(function (name) {
-    byName[name].forEach(function (f) { f.setTrashed(true); });
-  });
+  automaticBackupsToDelete_(files, ownId, keep).forEach(function (x) { x.file.setTrashed(true); });
 }

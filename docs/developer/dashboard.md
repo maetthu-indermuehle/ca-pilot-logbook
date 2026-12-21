@@ -38,12 +38,12 @@ One line per item, with status, "valid until" date and days left. **Each item ha
 
 | Item | Rule [Built, 4a] | Warning |
 |---|---|---|
-| Medical | One line per set of privileges held: commercial, private, or student permit. Each line uses the newest medical whose category the privileges accept (CAR 404.10): Category 1 for commercial, 1 or 3 for private, 1, 3 or 4 for a student permit. A medical without a category counts, with a note. Rules in [regulations.md](regulations.md). | (60 days) |
+| Medical | One line per set of privileges held: commercial, private, or student permit. Every line uses the medical in effect, the newest one (CAR 404.04 (5)(c): a new medical ends the older one), and checks its category (CAR 404.10): Category 1 for commercial, 1 or 3 for private, 1, 3 or 4 for a student permit. Not accepted: Not recorded, with the reason. Same date: the lower category. A medical without a category is ignored, with a note. Rules in [regulations.md](regulations.md). | (60 days) |
 | 5-year recency | The later of: last flight with any PIC or co-pilot time + 5 years; and, if both are recorded, the earlier of flight review and PSTAR + 12 months. Dual-only flights don't count. Grey "No flights logged yet" on a blank logbook. Red **Expired** only when flights exist but none qualifies (the line then says to check that PIC hours are in the PIC columns). | (90 days) |
-| Recurrent training | The latest of a Recurrent training, Flight review, Licence (a flight test, option (f)) or Instrument test or IPC row + 24 months. Rating rows don't count, because not every rating has a skill test. | (60 days) |
+| Recurrent training | The latest of a Recurrent training, Flight review or Flight test row (option (f)) + 24 months, counted from the day it was completed. Licence and Rating rows never count (their issue date is not a test), and neither does an Instrument test or IPC. A Licence row newer than the newest counted entry adds a reminder to the details, and shows **Check data** when there is no counted entry or it has run out. | (60 days) |
 | Passengers, day | One line per aircraft class flown in the last 5 years: 5 take-offs and 5 landings (day or night) in the last 6 months, in that class. Valid until the 5th most recent take-off or landing drops out. Flights whose aircraft has no class get one "Check data" line naming the registrations; while any class is missing, no extra "Not recorded" line is shown. Grey on a blank logbook. Simulators aren't counted. | (14 days) |
 | Passengers, night | Same per class, with night take-offs and landings. Not applicable until a Rating row with a night rating exists. | (14 days) |
-| IFR recency | Not applicable until a Rating row with an instrument rating exists. Test or IPC within 24 months (the rating's date counts as the first test). From the first day of the 7th month after the test: 6 approaches in the last 6 months, flights and simulator rows. | (30 days) |
+| IFR recency | Not applicable until a Rating row with an instrument rating exists. Test or IPC within 24 months, from an Instrument test or IPC row or a Flight test with the type Instrument rating; the rating's own date does not count, and a rating without a test shows **Check data**. From the first day of the 7th month after the test: 6 approaches in the last 6 months, flights and simulator rows. | (30 days) |
 | Rental type currency | One line per operator and type in `Checkouts`, for example "Rental: Example Flying Club C172". Rule below. Operators without currency days get no line. Empty warning days: never yellow. | From the `Operators` tab (for example 14 days) |
 
 **Rental type currency [Decided].** Not a CAR rule: each operator sets its own (for example: every type you want to rent at least once in 60 days, otherwise a flight with one of their instructors). For each `Checkouts` row (operator and type), the qualifying date is the latest of:
@@ -72,8 +72,8 @@ Night rating: required against done, with what is still missing, from Standard 4
 | Night flight time | 10 h | All night columns, on flights from the private pilot licence date on |
 | of which dual | 5 h | Night dual |
 | of which dual cross-country | 2 h | Cross-country night dual |
-| of which solo | 5 h | Night PIC |
-| Solo night take-offs and landings | 10 | On flights with night PIC time: the lower of the night take-offs and night landings |
+| of which solo | 5 h | Night PIC, except on flights with a name in Co-pilot / Passenger (flight crew, so not solo). The line quotes CAR 400.01 and lists the left-out flights. |
+| Solo night take-offs and landings | 10 | On flights with night PIC time, without a name in Co-pilot / Passenger and without dual time at night: the lower of the night take-offs and night landings. Flights with dual and PIC time at night are listed "check by hand". |
 | Dual instrument time | 10 h | Hood and IMC on flights with dual time (any date), plus simulator or FTD time, which counts up to 5 h |
 | Total for the rating | 20 h | Night time plus dual instrument time, as counted above |
 | Qualifying flight | within 12 months | A `Certifications` row of kind **Flight test** with the type **Night rating**. The line shows the date to apply by. |

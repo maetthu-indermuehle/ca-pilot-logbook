@@ -170,10 +170,31 @@ function medicalNumber_(text) {
  * private (PPL, recreational or pilot permit, and every commercial holder
  * under 404.04 (6.3)) and the student pilot permit (only while nothing higher
  * is held). Without any permit or licence, the private rule is used.
+ *
+ * Only one medical is in effect: the newest one (CAR 404.04 (5)(c): a medical ends on the day
+ * a new one is issued to the holder, whatever its category), so a newer Category 3 ends an
+ * older Category 1 and the commercial line says so. Two medicals on the same day: the lower
+ * category counts (the higher number, the fewer privileges). A medical without a category is
+ * ignored, with a note (code review of 1.0.0, finding 3).
  */
 function medicalLines_(d) {
-  const medicals = certsOfKind_(d, CERT_KIND_MEDICAL);
-  if (!medicals.length) return [plainLine_('Medical', STATUS_MISSING, 'No medical in the Certifications tab.')];
+  const all = certsOfKind_(d, CERT_KIND_MEDICAL);
+  if (!all.length) return [plainLine_('Medical', STATUS_MISSING, 'No medical in the Certifications tab.')];
+
+  const withCategory = all.filter(function (m) { return medicalNumber_(m.medicalCategory) !== null; });
+  const ignored = all.filter(function (m) { return medicalNumber_(m.medicalCategory) === null; });
+  const ignoredNote = ignored.length
+    ? 'Ignored, because no medical category is entered: the medical of ' + ignored.map(function (m) { return dayText_(m.date); }).join(', ') + '. Enter its category.'
+    : '';
+  if (!withCategory.length) {
+    return [plainLine_('Medical', STATUS_CHECK, 'No medical with a category in the Certifications tab. ' + ignoredNote)];
+  }
+  // Newest first; on the same day the lower category (higher number) first.
+  const ordered = withCategory.slice().sort(function (a, b) {
+    return (b.date - a.date) || (medicalNumber_(b.medicalCategory) - medicalNumber_(a.medicalCategory));
+  });
+  const medicals = ordered;
+  const sameDay = ordered.filter(function (m) { return m.date === ordered[0].date && medicalNumber_(m.medicalCategory) !== medicalNumber_(ordered[0].medicalCategory); });
 
   const held = function (pattern) { return hasCert_(d, 'Permit', pattern) || hasCert_(d, 'Licence', pattern); };
   const commercial = held(/commercial|airline transport|multi-crew/i);
@@ -183,18 +204,18 @@ function medicalLines_(d) {
   const dob = d.dateOfBirth;
 
   /**
-   * One line: the newest medical whose category the privileges accept
-   * (CAR 404.10). A medical without a category counts, with a note.
+   * One line, for the medical in effect (the newest one): it must be a category the privileges
+   * accept (CAR 404.10), else the line says that the older medical ended with the newer one.
    * `period(exam, atLeast, capped)` gives { months, extra }.
    */
   const line = function (item, accepted, categoryText, period, firstNotes) {
-    const medical = medicals.filter(function (m) {
-      const n = medicalNumber_(m.medicalCategory);
-      return n === null || accepted.indexOf(n) !== -1;
-    })[0];
-    if (!medical) {
-      return plainLine_(item, STATUS_MISSING, 'No ' + categoryText + ' medical in the Certifications tab (the newest is ' +
-        medicals[0].medicalCategory + '). CAR 404.10.');
+    const medical = medicals[0];
+    if (accepted.indexOf(medicalNumber_(medical.medicalCategory)) === -1) {
+      const older = medicals.slice(1).filter(function (m) { return accepted.indexOf(medicalNumber_(m.medicalCategory)) !== -1; })[0];
+      return plainLine_(item, STATUS_MISSING, 'The current medical is ' + medical.medicalCategory + ' (exam ' + dayText_(medical.date) + '), ' +
+        'and these privileges need ' + categoryText + '.' +
+        (older ? ' The older ' + older.medicalCategory + ' medical (exam ' + dayText_(older.date) + ') ended when the newer one was issued (CAR 404.04 (5)(c)).' : '') +
+        ' CAR 404.10. ' + ignoredNote);
     }
     const exam = medical.date;
     // Age on the exam date. Without a date of birth the older (shorter) rule is assumed.
@@ -206,7 +227,11 @@ function medicalLines_(d) {
     const notes = [];
     if (dob === null) notes.push('Date of birth missing in the Pilot tab: the shorter period is used.');
     if (medical.printedExpiry !== null) notes.push('Capped at the printed expiry ' + dayText_(medical.printedExpiry) + '.');
-    if (medicalNumber_(medical.medicalCategory) === null) notes.push('No medical category entered; the medical counts here.');
+    if (sameDay.length) {
+      notes.push('Two medicals on the same date (' + [medical.medicalCategory].concat(sameDay.map(function (m) { return m.medicalCategory; })).join(' and ') +
+        '): the lower category counts. Check the data.');
+    }
+    if (ignoredNote) notes.push(ignoredNote);
     const text = ['Exam ' + dayText_(exam) + '.'].concat(firstNotes || [], p.extra || [], notes).join(' ');
     return dateLine_(item, capped(endOfMonth_(exam, p.months)), d.today, d.warn.medical, text);
   };
@@ -275,29 +300,49 @@ function recency5yLine_(d) {
 // ---------------------------------------------------------------------------
 
 /**
- * Current until the newest qualifying entry plus 24 months. Counts: recurrent
- * training, flight reviews (option a), licences and flight tests (option f,
- * the skill requirements) and instrument tests or IPCs. Ratings don't,
- * because not every rating has a skill test.
+ * Current until the newest qualifying entry plus 24 months (CAR 401.05 (2)(a)): recurrent
+ * training, a flight review (option a) or a flight test (option f, the skill requirements).
+ * What counts is the day it was successfully completed. A licence's or rating's issue date
+ * is not such a day, so it never counts (code review of 1.0.0, finding 2). A newer licence
+ * only reminds the pilot to record the test or training: it keeps the line Current while the
+ * earlier entry is valid, and shows Check data when there is none or it has run out. An
+ * Instrument test or IPC does not count here: Standard 421.05 (2) names a Pilot Proficiency
+ * Check (e) but not a standalone IPC, so the logbook stays on the safe side.
  */
 function recurrentLine_(d) {
   const labels = {};
   labels[CERT_KIND_RECURRENT] = 'Recurrent training';
   labels['Flight review'] = 'Flight review';
   labels['Flight test'] = 'Flight test';
-  labels['Licence'] = 'Licence issued';
-  labels['Instrument test or IPC'] = 'Instrument test or IPC';
-  const entries = d.certs
-    .filter(function (c) { return labels[c.kind]; })
-    .sort(function (a, b) { return b.date - a.date; });
-  if (!entries.length) {
-    return plainLine_('Recurrent training', STATUS_MISSING, 'No recurrent training, flight review, licence or IPC in the Certifications tab.');
+  const newest = function (rows) { return rows.slice().sort(function (a, b) { return b.date - a.date; })[0] || null; };
+  const e = newest(d.certs.filter(function (c) { return labels[c.kind]; }));
+  const licence = newest(certsOfKind_(d, 'Licence'));
+  const ipc = newest(certsOfKind_(d, 'Instrument test or IPC'));
+
+  const asked = 'record the date of the test or training you completed: a Flight test, a Flight review or Recurrent training (Standard 421.05 (2)).';
+  const ipcHint = ipc && (!e || ipc.date > e.date)
+    ? ' An Instrument test or IPC on ' + dayText_(ipc.date) + ' does not count here; if it was your instrument rating flight test, record it as a Flight test with the type Instrument rating.'
+    : '';
+  const licenceNewer = licence && (!e || licence.date > e.date);
+  const licenceText = licence ? 'A licence was issued on ' + dayText_(licence.date) + '. If you completed a flight test or written examination, ' + asked : '';
+
+  if (!e) {
+    if (licence) return plainLine_('Recurrent training', STATUS_CHECK, licenceText + ipcHint);
+    return plainLine_('Recurrent training', STATUS_MISSING, 'No recurrent training, flight review or flight test in the Certifications tab.' + ipcHint);
   }
-  const e = entries[0];
   let details = labels[e.kind] + ' ' + dayText_(e.date);
   if (e.kind === CERT_KIND_RECURRENT && e.option) details += ', ' + e.option;
   else if (e.type) details += ', ' + e.type;
-  return dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.');
+  const result = dateLine_('Recurrent training', withinMonths_(e.date, 24), d.today, d.warn.recurrent, details + '.');
+  // The IPC hint is only worth showing while the line needs attention (a pilot with a yearly IPC
+  // would otherwise see it for good).
+  if (result.status !== STATUS_CURRENT) result.details += ipcHint;
+  if (!licenceNewer) return result;
+  if (result.status === STATUS_EXPIRED) {
+    return plainLine_('Recurrent training', STATUS_CHECK, 'The last recorded entry, ' + details + ', ran out on ' + dayText_(result.validUntil) + '. ' + licenceText + ipcHint);
+  }
+  result.details = details + '. ' + licenceText + (result.status !== STATUS_CURRENT ? ipcHint : '');
+  return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -402,14 +447,22 @@ function countLine_(item, validUntil, today, warnDays, details) {
 /**
  * Only with an instrument rating: a test or IPC within 24 months, and from
  * the first day of the 7th month after it, 6 approaches in the last 6 months.
+ * The rating's issue date is not a test: the rating only switches the line on, and the
+ * date comes from an Instrument test or IPC row or a Flight test with the type Instrument
+ * rating (code review of 1.0.0, finding 2). Without one the line says what to add.
  */
 function ifrLine_(d) {
   const ratings = d.certs.filter(function (c) { return c.kind === 'Rating' && /instrument/i.test(String(c.type)); });
   if (!ratings.length) return plainLine_('IFR recency', STATUS_NA, 'No instrument rating in the Certifications tab.');
 
-  // The rating's date counts as the first test.
-  const test = latest_(certsOfKind_(d, 'Instrument test or IPC').map(function (c) { return c.date; })
-    .concat(ratings.map(function (c) { return c.date; })));
+  const tests = certsOfKind_(d, 'Instrument test or IPC').map(function (c) { return c.date; })
+    .concat(certsOfKind_(d, 'Flight test')
+      .filter(function (c) { return String(c.type).trim().toLowerCase() === 'instrument rating'; })
+      .map(function (c) { return c.date; }));
+  const test = latest_(tests);
+  if (test === null) {
+    return plainLine_('IFR recency', STATUS_CHECK, 'The instrument rating is recorded, but no test or check. Add the date of the instrument rating flight test (a Flight test with the type Instrument rating) or of an IPC (Instrument test or IPC).');
+  }
   const testUntil = withinMonths_(test, 24);
   // From the first day of the 7th month after the test: 6 approaches in the last 6 months.
   const approachesFrom = endOfMonth_(test, 6) + 1;
@@ -515,7 +568,7 @@ function rentalLines_(d) {
  * @param {Object} data
  *   today    day number
  *   flights  [{ date, dual, nightTotal, nightDual, nightPic, xcNightDual,
- *               nightTakeoffs, nightLandings, hood, imc, sim }]
+ *               nightTakeoffs, nightLandings, hood, imc, sim, copilot }]
  *            (hours and counts as numbers; dual = any dual time on the flight)
  *   certs    [{ kind, type, date }]
  * @return {Array<{item, status, done, required, details}>}
@@ -550,9 +603,29 @@ function nightRatingLines_(data) {
 
   const nightTime = sum(night, function (f) { return f.nightTotal; });
   const before = sum(flights.filter(function (f) { return !counts(f); }), function (f) { return f.nightTotal; });
-  const solo = night.filter(function (f) { return f.nightPic > 0; });
-  const takeoffs = sum(solo, function (f) { return f.nightTakeoffs; });
-  const landings = sum(solo, function (f) { return f.nightLandings; });
+  // Solo (CAR 400.01): for a pilot, the time as the sole flight crew member. Night PIC time is
+  // solo, except on a flight with a name in Co-pilot / Passenger: before the night rating a
+  // passenger may not be carried at night, so that person was flight crew (an instructor or a
+  // safety pilot). On a flight with both dual and PIC time at night the take-offs and landings
+  // cannot be told apart, so they are left out and the flight is listed for a check by hand.
+  // The hours of the PIC columns stay solo time (finding 11).
+  const named = function (f) { const n = String(f.copilot || '').trim().toLowerCase(); return n !== '' && n !== 'self'; };
+  const picFlights = night.filter(function (f) { return f.nightPic > 0; });
+  const notSolo = picFlights.filter(named);
+  const soloFlights = picFlights.filter(function (f) { return !named(f); });
+  const mixed = soloFlights.filter(function (f) { return f.nightDual > 0; });
+  const landingFlights = soloFlights.filter(function (f) { return !(f.nightDual > 0); });
+  const takeoffs = sum(landingFlights, function (f) { return f.nightTakeoffs; });
+  const landings = sum(landingFlights, function (f) { return f.nightLandings; });
+  const flightsText = function (list) { return list.length + (list.length === 1 ? ' flight' : ' flights') + ' (' + list.map(function (f) { return dayText_(f.date); }).join(', ') + ')'; };
+  const soloNote = ['Solo means you were the sole flight crew member (CAR 400.01).'];
+  if (notSolo.length) {
+    soloNote.push(flightsText(notSolo) + ' with a name in Co-pilot / Passenger ' + (notSolo.length === 1 ? 'is' : 'are') +
+      ' not counted (' + round(sum(notSolo, function (f) { return f.nightPic; })) + ' h): before the night rating nobody may be carried at night, so that person was flight crew. Remove the name if you flew alone.');
+  }
+  if (mixed.length) {
+    soloNote.push(flightsText(mixed) + ' with both dual and PIC time at night: the take-offs and landings are not counted as solo. Check by hand.');
+  }
 
   let air = 0;
   let sim = 0;
@@ -594,9 +667,9 @@ function nightRatingLines_(data) {
     line('Night flight time', nightTime, 10, nightNote, 'h'),
     line('of which dual', sum(night, function (f) { return f.nightDual; }), 5, '', 'h'),
     line('of which dual cross-country', sum(night, function (f) { return f.xcNightDual; }), 2, '', 'h'),
-    line('of which solo', sum(night, function (f) { return f.nightPic; }), 5, '', 'h'),
+    line('of which solo', sum(soloFlights, function (f) { return f.nightPic; }), 5, soloNote.join(' '), 'h'),
     line('Solo night take-offs and landings', Math.min(takeoffs, landings), 10,
-      takeoffs + ' take-offs and ' + landings + ' landings on night PIC flights.', 'more'),
+      takeoffs + ' take-offs and ' + landings + ' landings on solo night PIC flights.' + (mixed.length ? ' ' + flightsText(mixed) + ' with dual and PIC time at night left out: check by hand.' : ''), 'more'),
     line('Dual instrument time', instrument, 10,
       round(air) + ' h in the air (hood and IMC on dual flights, not counted as night time), ' +
       round(simCounted) + ' h simulator (at most 5 h count, ' + round(sim) + ' h logged).', 'h'),

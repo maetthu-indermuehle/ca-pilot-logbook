@@ -133,7 +133,7 @@ test('assemble: rows are counted, empty rows dropped, and the counts are in the 
   const r = get('backupAssemble_')({
     schemaVersion: 19, created: '2026-12-18 10:30', spreadsheetName: 'My logbook',
     tables: { flights: [row(1, '2026-03-01', 'C-GAAA'), row('', '', ''), row(2, '2026-03-02', 'C-GBBB')] },
-    keyValues: { settings: [['mainCurrency', 'CAD'], ['homeAirport', ''], ['defaultPilot', 'SELF']] },
+    keyValues: { settings: [['mainCurrency', 'CAD'], ['defaultPilot', 'SELF']] },
   });
   assert.strictEqual(r.counts['flights.csv'], 2);
   assert.strictEqual(r.counts['settings.csv'], 2);
@@ -148,6 +148,31 @@ test('assemble: rows are counted, empty rows dropped, and the counts are in the 
   const named = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
   assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).errors), []);
   assert.deepStrictEqual(plain(get('checkBackup_')(named, 19).warnings), []);
+});
+
+test('assemble: a blank setting is kept (it differs from the default), a blank Pilot field or total is left out', () => {
+  const r = get('backupAssemble_')({
+    schemaVersion: 19, created: 'x', spreadsheetName: 'x',
+    keyValues: {
+      settings: [['mainCurrency', 'CAD'], ['homeAirport', '']],
+      'print-settings': [['titleLine1', ''], ['rowsPerPage', 22]],
+      'costs-inputs': [['displayCurrency', 'CAD'], ['from', ''], ['to', '']],
+      pilot: [['surname', 'Example'], ['givenNames', '']],
+      'summary-previous': [['Total', '']],
+    },
+  });
+  const files = Object.fromEntries(r.files.map((f) => [f.name, f.text]));
+  assert.deepStrictEqual(csvParse(files['settings.csv']), [['key', 'value'], ['mainCurrency', 'CAD'], ['homeAirport', '']]);
+  assert.deepStrictEqual(csvParse(files['print-settings.csv']), [['key', 'value'], ['titleLine1', ''], ['rowsPerPage', '22']]);
+  assert.deepStrictEqual(csvParse(files['costs-inputs.csv']), [['key', 'value'], ['displayCurrency', 'CAD'], ['from', ''], ['to', '']]);
+  assert.deepStrictEqual(csvParse(files['pilot.csv']), [['key', 'value'], ['surname', 'Example']]);
+  assert.deepStrictEqual(csvParse(files['summary-previous.csv']), [['key', 'value']]);
+  assert.strictEqual(r.counts['print-settings.csv'], 2);
+  // It reads back as a blank, so the restore writes a blank (a missing row keeps the default instead).
+  const parsed = plain(get('backupParse_')(files, 19));
+  assert.deepStrictEqual(parsed.errors, []);
+  assert.deepStrictEqual(parsed.keyValues['print-settings'], [['titleLine1', ''], ['rowsPerPage', '22']]);
+  assert.deepStrictEqual(parsed.keyValues['costs-inputs'], [['displayCurrency', 'CAD'], ['from', ''], ['to', '']]);
 });
 
 test('assemble: written values read back to the same values (flights, with a date and a comma)', () => {
@@ -198,6 +223,24 @@ test('check: a good backup has no errors', () => {
   const r = get('checkBackup_')({ 'backup-info.csv': info(), 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
   assert.deepStrictEqual(plain(r.errors), []);
   assert.ok(r.warnings.some((w) => /no aircraft\.csv/.test(w)), 'a missing file is a warning, not an error');
+});
+
+test('check: a missing file that the info says had rows stops the restore; with 0 rows it is only a warning', () => {
+  const text = info({ counts: { 'flights.csv': 2, 'aircraft.csv': 1, 'airports.csv': 0 } });
+  const r = get('checkBackup_')({ 'backup-info.csv': text, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /no aircraft\.csv, but its info file says it held 1 row\./.test(e)), plain(r.errors).join(' | '));
+  assert.ok(!r.errors.some((e) => /airports\.csv/.test(e)), 'a file listed with 0 rows is not an error');
+  assert.ok(r.warnings.some((w) => /no airports\.csv/.test(w)));
+  // Through backupParse_ nothing is read at all.
+  const parsed = plain(get('backupParse_')({ 'backup-info.csv': text, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION')));
+  assert.ok(parsed.errors.length > 0);
+  assert.ok(!parsed.tables || !parsed.tables.flights || parsed.tables.flights.rows.length === 0, 'nothing is read from a refused backup');
+});
+
+test('check: a missing file with a damaged row count is refused too', () => {
+  const text = info().replace('rows:flights.csv,2', 'rows:flights.csv,2\r\nrows:aircraft.csv,abc');
+  const r = get('checkBackup_')({ 'backup-info.csv': text, 'flights.csv': flightsFile() }, get('SCHEMA_VERSION'));
+  assert.ok(r.errors.some((e) => /no aircraft\.csv, but its info file says it held rows\./.test(e)), plain(r.errors).join(' | '));
 });
 
 test('check: a zip without the info file is not a logbook backup', () => {
@@ -316,28 +359,75 @@ test('zip names: folders from a re-zipped backup are ignored, junk files are not
   assert.strictEqual(key('.DS_Store'), '');
 });
 
-test('names: manual and automatic backups have their own file names', () => {
+test('names: manual and automatic backups have their own file names, with the logbook\'s name', () => {
   const parts = { year: 2026, month: 3, day: 7, hour: 9, minute: 5 };
-  assert.strictEqual(get('backupFileName_')(false, parts), 'Logbook backup 2026-03-07 0905.zip');
-  assert.strictEqual(get('backupFileName_')(true, parts), 'Logbook automatic backup 2026-03-07 0905.zip');
+  const name = get('backupFileName_');
+  assert.strictEqual(name(false, parts, 'My logbook'), 'Logbook backup 2026-03-07 0905 (My logbook).zip');
+  assert.strictEqual(name(true, parts, 'My logbook'), 'Logbook automatic backup 2026-03-07 0905 (My logbook).zip');
+  assert.strictEqual(name(true, parts), 'Logbook automatic backup 2026-03-07 0905.zip', 'no name: no brackets');
+  assert.strictEqual(name(true, parts, '   '), 'Logbook automatic backup 2026-03-07 0905.zip', 'a blank name counts as no name');
+  assert.strictEqual(name(true, parts, 'a/b: c (d)\n e'), 'Logbook automatic backup 2026-03-07 0905 (a b c d e).zip', 'characters Drive dislikes, brackets and line breaks become spaces');
+  const long = get('backupNamePart_')('x'.repeat(100));
+  assert.strictEqual(long.length, 60);
+  const emoji = get('backupNamePart_')('x'.repeat(59) + '\u{1F6E9}\u{FE0F} more');
+  assert.strictEqual(Array.from(emoji).length, 60, 'cut by characters');
+  assert.ok(!/[\uD800-\uDBFF]$/.test(emoji), 'never ends in half an emoji');
 });
 
-test('retention: only the oldest automatic backups beyond the limit are deleted', () => {
-  const del = (names, keep) => [...get('automaticBackupsToDelete_')(names, keep)];
-  const auto = (n) => `Logbook automatic backup 2026-01-${String(n).padStart(2, '0')} 0300.zip`;
-  const names = [1, 2, 3, 4, 5].map(auto);
-  assert.deepStrictEqual(del(names, 3), [auto(2), auto(1)]);
-  assert.deepStrictEqual(del(names, 5), []);
-  assert.deepStrictEqual(del(names, 10), []);
-  assert.deepStrictEqual(del([...names].reverse(), 3), [auto(2), auto(1)], 'the order of the list does not matter');
+test('description: it names the spreadsheet, and only our descriptions give an ID back', () => {
+  assert.strictEqual(get('backupDescription_')('abc123'), 'ca-pilot-logbook backup of spreadsheet abc123');
+  assert.strictEqual(get('backupDescriptionId_')(get('backupDescription_')('abc123')), 'abc123');
+  ['', undefined, null, 'My own note', 'backup of spreadsheet abc123'].forEach((d) => assert.strictEqual(get('backupDescriptionId_')(d), '', String(d)));
 });
 
-test('retention: manual backups, setup copies and other files are never deleted', () => {
-  const others = ['Logbook backup 2025-01-01 0300.zip', 'My logbook backup 2025-01-01 0300', 'notes.txt', 'Logbook automatic backup 2026-01-01.zip', 'Logbook automatic backup 2026-01-01 0300.zip.bak'];
-  const names = others.concat(['Logbook automatic backup 2026-02-01 0300.zip', 'Logbook automatic backup 2026-03-01 0300.zip']);
-  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(names, 1)], ['Logbook automatic backup 2026-02-01 0300.zip']);
-  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(others, 0)], []);
+test('names: the date key of an automatic backup, with or without the logbook name', () => {
+  const key = get('automaticBackupKey_');
+  assert.strictEqual(key('Logbook automatic backup 2026-03-07 0905.zip'), '2026-03-07 0905');
+  assert.strictEqual(key('Logbook automatic backup 2026-03-07 0905 (My logbook).zip'), '2026-03-07 0905');
+  ['Logbook backup 2026-03-07 0905.zip', 'Logbook automatic backup 2026-03-07.zip', 'Logbook automatic backup 2026-03-07 0905.zip.bak', 'notes.txt', ''].forEach((n) => assert.strictEqual(key(n), '', n));
+});
+
+// Files as the pruning sees them: a name and a description (the real ones also carry the Drive file).
+const own = 'sheet-own';
+const mine = (name) => ({ name, description: get('backupDescription_')(own) });
+const auto = (n, who) => `Logbook automatic backup 2026-01-${String(n).padStart(2, '0')} 0300${who ? ` (${who})` : ''}.zip`;
+const del = (files, keep, id = own) => [...get('automaticBackupsToDelete_')(files, id, keep)].map((f) => f.name);
+
+test('retention: only the oldest automatic backups of this logbook beyond the limit are deleted', () => {
+  const files = [1, 2, 3, 4, 5].map((n) => mine(auto(n, 'My logbook')));
+  assert.deepStrictEqual(del(files, 3), [auto(2, 'My logbook'), auto(1, 'My logbook')]);
+  assert.deepStrictEqual(del(files, 5), []);
+  assert.deepStrictEqual(del(files, 10), []);
+  assert.deepStrictEqual(del([...files].reverse(), 3), [auto(2, 'My logbook'), auto(1, 'My logbook')], 'the order of the list does not matter');
   assert.strictEqual(get('BACKUP_KEEP_AUTOMATIC'), 10);
+});
+
+test('retention: the newest is found by the date in the name, also when the logbook names differ (a renamed sheet)', () => {
+  const files = [mine(auto(1, 'Old name')), mine(auto(2, 'Old name')), mine(auto(3, 'New name')), mine(auto(4))];
+  assert.deepStrictEqual(del(files, 2), [auto(2, 'Old name'), auto(1, 'Old name')]);
+});
+
+test('retention: another logbook\'s backups, backups without a description, manual backups and other files are never deleted', () => {
+  const foreign = { name: auto(1, 'Other'), description: get('backupDescription_')('sheet-other') };
+  const old = { name: auto(2), description: '' };
+  const noDescription = { name: auto(3), description: undefined };
+  const manual = { name: 'Logbook backup 2025-01-01 0300.zip', description: get('backupDescription_')(own) };
+  const others = ['My logbook backup 2025-01-01 0300', 'notes.txt', 'Logbook automatic backup 2026-01-01.zip', 'Logbook automatic backup 2026-01-01 0300.zip.bak']
+    .map((name) => ({ name, description: get('backupDescription_')(own) }));
+  const safe = [foreign, old, noDescription, manual, ...others];
+  assert.deepStrictEqual(del(safe, 0), [], 'nothing of this logbook in the list: nothing to delete');
+  const withOwn = safe.concat([mine(auto(10)), mine(auto(11)), mine(auto(12))]);
+  assert.deepStrictEqual(del(withOwn, 1), [auto(11), auto(10)], 'only this logbook\'s own automatic backups are pruned');
+});
+
+test('retention: without a logbook ID nothing is deleted, and files with the same name are told apart', () => {
+  const files = [mine(auto(1)), mine(auto(2)), mine(auto(3))];
+  assert.deepStrictEqual(del(files, 0, ''), []);
+  assert.deepStrictEqual([...get('automaticBackupsToDelete_')(files, undefined, 0)], []);
+  const twins = [mine(auto(1)), { name: auto(1), description: get('backupDescription_')('sheet-other') }, mine(auto(2))];
+  const deleted = [...get('automaticBackupsToDelete_')(twins, own, 1)];
+  assert.strictEqual(deleted.length, 1);
+  assert.strictEqual(deleted[0], twins[0], 'the entry itself comes back, so the other file with the same name stays');
 });
 
 test('backup.js defines functions and constants only (nothing runs at load time)', () => {

@@ -27,8 +27,8 @@ const SCHEMA_VERSION = 20;
  * release, including ones that leave the structure alone. Must match the top entry of
  * CHANGELOG.md (a test checks), and the git tag "v<version>". The date is the release date.
  */
-const LOGBOOK_VERSION = '1.0.0';
-const LOGBOOK_RELEASE_DATE = '2026-12-19';
+const LOGBOOK_VERSION = '1.0.1';
+const LOGBOOK_RELEASE_DATE = '2026-12-21';
 
 /** Developer metadata keys used to tag tabs and columns. */
 const TAB_META_KEY = 'logbook.tab';
@@ -320,8 +320,8 @@ const CERTIFICATION_COLUMNS = [
   { key: 'type', header: 'Type', group: 'record', type: 'list', list: 'certTypes', strict: false, width: 170, note: 'Permit, licence or rating type, the aircraft type for a type rating, the language for a language proficiency, or the certificate for a radio certificate. Other values can be typed.' },
   { key: 'category', header: 'Category', group: 'record', type: 'list', list: 'certCategories', strict: false, width: 120, note: 'Aircraft category of the permit, licence or rating (CAR 101.01). A pilot licence is per category: record aeroplane and helicopter as two rows.' },
   { key: 'class', header: 'Class', group: 'record', type: 'list', list: 'aircraftClasses', strict: false, width: 140, note: 'Aeroplane class of a class rating. Single-engine land comes with the private pilot licence flight test, so it needs no row of its own; record other classes (single-engine sea, multi-engine) here.' },
-  { key: 'medicalCategory', header: 'Medical category', group: 'record', type: 'list', list: 'medicalCategories', strict: false, width: 110, note: 'Medical rows only. The Dashboard counts a medical for the privileges its category allows (CAR 404.10): Category 1 for commercial, 1 or 3 for private, 1, 3 or 4 for a student permit.' },
-  { key: 'date', header: 'Date', group: 'record', type: 'date', width: 90, note: 'Date of original issue, of the review or exam, or of the training.' },
+  { key: 'medicalCategory', header: 'Medical category', group: 'record', type: 'list', list: 'medicalCategories', strict: false, width: 110, note: 'Medical rows only, required: a medical without a category is ignored. The newest medical counts (a new one ends the older one). The Dashboard checks it against the privileges its category allows (CAR 404.10): Category 1 for commercial, 1 or 3 for private, 1, 3 or 4 for a student permit.' },
+  { key: 'date', header: 'Date', group: 'record', type: 'date', width: 90, note: 'Date of original issue (licences, ratings), or the day the review, test, exam, check or training was passed or completed. Record passed tests only.' },
   { key: 'number', header: 'Licence or reference no.', group: 'record', type: 'text', width: 120, note: 'Permit or licence number, or another reference.' },
   { key: 'issuedBy', header: 'Issued by', group: 'record', type: 'text', width: 130, note: 'Country or authority that issued the document, for example Canada or Switzerland. Optional.' },
   { key: 'person', header: 'Instructor or examiner', group: 'record', type: 'text', width: 140, note: 'For a flight review: the instructor. Otherwise optional.' },
@@ -430,6 +430,10 @@ const SETTINGS = [
 const PRINT_RANGE_PREFIX = 'Print_';
 
 const PRINT_PLACEHOLDER_NOTE = 'Placeholders: {pilot} {licence} {from} {to} {print_date} {entries} {pages} {first_page} {last_page} {hours_range} {forwarded} {total} {filter} {spreadsheet}. Empty lines at the end are left out.';
+
+/** The Costs tab's default From and To (B4, B5): this calendar year. */
+const COSTS_DEFAULT_FROM_FORMULA = '=DATE(YEAR(TODAY()),1,1)';
+const COSTS_DEFAULT_TO_FORMULA = '=DATE(YEAR(TODAY()),12,31)';
 
 const PRINT_TITLE_LINES = [
   'Pilot: {pilot}',
