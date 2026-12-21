@@ -339,7 +339,7 @@ One table for everything dated that you hold or did: permits, licences, ratings,
 | Date in the future. | The date is after today. |
 | Option missing. | Recurrent training without the option (a) to (g). |
 | Date of birth missing in the Pilot tab. | A medical without a printed expiry, so the expiry can't be calculated. |
-| Medical category missing. | A medical without a category. The Dashboard ignores it until you enter the category. |
+| Medical category missing. | A medical without a category. The Dashboard ignores it until you enter the category (with no other medical, it shows Check data). |
 
 ## 12. The Pilot tab
 
