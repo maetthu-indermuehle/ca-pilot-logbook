@@ -180,15 +180,56 @@ test('flights after today do not count', () => {
 // Recurrent training
 // ---------------------------------------------------------------------------
 
-test('recurrent training: 24 months, the latest of training, review, licence or IPC; ratings do not count', () => {
+test('recurrent training: 24 months from the latest training, review or flight test; ratings and licences do not count', () => {
   const r = cert('Recurrent training', '2025-03-10', { option: '(d) Self-paced study program' });
   const l = line(base({ certs: [r] }), 'Recurrent');
   assert.strictEqual(l.until, '2027-03-09');
   assert.match(l.details, /Self-paced/);
   assert.strictEqual(line(base({ certs: [r, cert('Flight review', '2026-01-05')] }), 'Recurrent').until, '2028-01-04');
-  assert.strictEqual(line(base({ certs: [r, ppl] }), 'Recurrent').until, '2027-05-31');
   assert.strictEqual(line(base({ certs: [r, cert('Rating', '2026-06-01', { type: 'Night rating' })] }), 'Recurrent').until, '2027-03-09');
   assert.strictEqual(line(base(), 'Recurrent').status, 'Not recorded');
+});
+
+test('recurrent training: the issue date of a licence is not a test (finding 2)', () => {
+  // Flight test 2024-01-01, licence issued 2024-03-01: the 24 months run from the test.
+  const test = cert('Flight test', '2024-01-01', { type: 'Private pilot licence' });
+  const licence = cert('Licence', '2024-03-01', { type: 'Private pilot licence' });
+  const both = line(base({ today: day('2025-06-01'), certs: [test, licence] }), 'Recurrent');
+  assert.strictEqual(both.until, '2025-12-31');
+  assert.strictEqual(both.status, 'Current');
+  assert.match(both.details, /licence was issued on 2024-03-01/);
+  // Licence only: Check data, and it says what to add. Not Current, not Not recorded.
+  const only = line(base({ certs: [licence] }), 'Recurrent');
+  assert.strictEqual(only.status, 'Check data');
+  assert.strictEqual(only.until, null);
+  assert.match(only.details, /licence was issued on 2024-03-01/);
+  // A licence newer than training that has run out: Check data, with the date it ran out.
+  const old = line(base({ today: day('2026-11-29'), certs: [test, licence] }), 'Recurrent');
+  assert.strictEqual(old.status, 'Check data');
+  assert.match(old.details, /ran out on 2025-12-31/);
+  // Training newer than the licence: nothing about the licence.
+  const after = line(base({ today: day('2026-11-29'), certs: [licence, cert('Flight review', '2025-09-01')] }), 'Recurrent');
+  assert.strictEqual(after.until, '2027-08-31');
+  assert.doesNotMatch(after.details, /licence was issued/);
+  // The earlier valid entry keeps the line Current, with the reminder.
+  const seminar = cert('Recurrent training', '2025-01-15', { option: '(b) Transport Canada safety seminar' });
+  const newer = line(base({ today: day('2025-08-01'), certs: [seminar, cert('Licence', '2025-07-01', { type: 'Commercial pilot licence' })] }), 'Recurrent');
+  assert.strictEqual(newer.status, 'Current');
+  assert.strictEqual(newer.until, '2027-01-14');
+  assert.match(newer.details, /licence was issued on 2025-07-01/);
+});
+
+test('recurrent training: an Instrument test or IPC does not count, and the line says how to record a rating flight test', () => {
+  const ipc = cert('Instrument test or IPC', '2026-05-01');
+  const alone = line(base({ certs: [ipc] }), 'Recurrent');
+  assert.strictEqual(alone.status, 'Not recorded');
+  assert.match(alone.details, /Flight test with the type Instrument rating/);
+  const withReview = line(base({ certs: [ipc, cert('Flight review', '2025-01-05')] }), 'Recurrent');
+  assert.strictEqual(withReview.until, '2027-01-04');
+  assert.match(withReview.details, /does not count here/);
+  // An IPC older than the review is not worth a hint.
+  const older = line(base({ certs: [cert('Instrument test or IPC', '2024-05-01'), cert('Flight review', '2025-01-05')] }), 'Recurrent');
+  assert.doesNotMatch(older.details, /does not count here/);
 });
 
 // ---------------------------------------------------------------------------
@@ -255,19 +296,43 @@ test('IFR: not applicable without an instrument rating', () => {
   assert.strictEqual(line(base(), 'IFR').status, 'Not applicable');
 });
 
+const iRating = cert('Rating', '2026-03-14', { type: 'Instrument rating' });
+const iTest = cert('Flight test', '2026-03-14', { type: 'Instrument rating' });
+
 test('IFR: approaches only needed from the 1st of the 7th month after the test', () => {
-  const rating = cert('Rating', '2026-03-14', { type: 'Instrument rating' });
-  const none = line(base({ today: day('2026-09-01'), certs: [rating] }), 'IFR');
+  const none = line(base({ today: day('2026-09-01'), certs: [iRating, iTest] }), 'IFR');
   assert.strictEqual(none.until, '2026-09-30');
   assert.match(none.details, /6 needed from 2026-10-01/);
-  const six = base({ today: day('2026-11-29'), certs: [rating], flights: [flight('2026-09-15', { approaches: 6 })] });
+  const six = base({ today: day('2026-11-29'), certs: [iRating, iTest], flights: [flight('2026-09-15', { approaches: 6 })] });
   assert.strictEqual(line(six, 'IFR').until, '2027-03-14');
   // Capped by the test + 24 months.
-  const late = base({ today: day('2028-01-10'), certs: [rating], flights: [flight('2028-01-05', { approaches: 6 })] });
+  const late = base({ today: day('2028-01-10'), certs: [iRating, iTest], flights: [flight('2028-01-05', { approaches: 6 })] });
   assert.strictEqual(line(late, 'IFR').until, '2028-03-13');
   // A newer IPC moves the test date.
-  const ipc = base({ today: day('2028-01-10'), certs: [rating, cert('Instrument test or IPC', '2027-12-01')], flights: [flight('2028-01-05', { approaches: 6 })] });
+  const ipc = base({ today: day('2028-01-10'), certs: [iRating, iTest, cert('Instrument test or IPC', '2027-12-01')], flights: [flight('2028-01-05', { approaches: 6 })] });
   assert.strictEqual(line(ipc, 'IFR').until, '2028-07-04');
+});
+
+test('IFR: the issue date of the rating is not a test (finding 2)', () => {
+  // The rating alone switches the line on, but gives it no date.
+  const bare = line(base({ certs: [iRating] }), 'IFR');
+  assert.strictEqual(bare.status, 'Check data');
+  assert.strictEqual(bare.until, null);
+  assert.match(bare.details, /Flight test with the type Instrument rating/);
+  // Rating issued two months after the test: the clock runs from the test.
+  const test = cert('Flight test', '2024-01-01', { type: 'Instrument rating' });
+  const issued = base({ today: day('2025-02-01'), certs: [cert('Rating', '2024-03-01', { type: 'Instrument rating' }), test] });
+  assert.strictEqual(line(issued, 'IFR').until, '2024-07-31');
+  assert.match(line(issued, 'IFR').details, /6 needed from 2024-08-01/);
+  // An IPC alone is enough.
+  assert.strictEqual(line(base({ certs: [iRating, cert('Instrument test or IPC', '2026-05-01')] }), 'IFR').until, '2026-11-30');
+});
+
+test('IFR: only a Flight test with the type Instrument rating counts, not any flight test', () => {
+  const other = line(base({ certs: [iRating, cert('Flight test', '2026-05-01', { type: 'Night rating' })] }), 'IFR');
+  assert.strictEqual(other.status, 'Check data');
+  const spaced = line(base({ certs: [iRating, cert('Flight test', '2026-05-01', { type: ' instrument rating ' })] }), 'IFR');
+  assert.strictEqual(spaced.until, '2026-11-30');
 });
 
 // ---------------------------------------------------------------------------

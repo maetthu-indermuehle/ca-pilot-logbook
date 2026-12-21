@@ -43,7 +43,9 @@ The holder must have completed a recurrent training program "within the 24 month
 
 So not every option needs an instructor's signature. The self-paced study program only needs the completed copy kept.
 
-**Logbook rule:** current until the latest entry in the `Certifications` recurrent training table + 24 months. Each entry records which option (a) to (g) it is, and links to the scan or completed copy.
+**Logbook rule [Decided, 2026-12-21, #43 finding 2]:** current until the latest **completed** event + 24 months: a Recurrent training row (which records the option (a) to (g) and links to the scan or completed copy), a Flight review (a) or a Flight test (f, the day the test was passed). Passed tests only. What counts is the day something was successfully completed, as CAR 401.05 (2)(a) says ("successfully completed a recurrent training program ... within the 24 months preceding the flight"). The issue date of a licence or rating is not such a day, so Licence and Rating rows never count. A licence row newer than the newest counted entry adds a reminder to record the test or training; it turns the line to **Check data** only when there is no counted entry, or the last one has run out (a pilot who passed the flight test but only recorded the licence). A foreign licence may have had no Canadian flight test, which is why the text asks for "a flight test or written examination".
+
+**An Instrument test or IPC does not count here [Decided, interpretation].** Standard 421.05 (2)(e) names "a training program or Pilot Proficiency Check as required by Parts IV, VI or VII" (quoted from the standard), and CAR 401.05 (3) lists an IPC (c) and a PPC (d) as different things. We found no Transport Canada statement that a standalone IPC is recurrent training, so the logbook does not credit it, on the safe side. A PPC is recorded as Recurrent training, option (e). The other options in the list above are summaries, not word-for-word quotes (the standard's page refuses automated reading); only (e) was checked against the text. An instrument rating flight test is recorded as a Flight test with the type Instrument rating, which counts here as option (f).
 
 ## Carrying passengers (CAR 401.05 (2)(b))
 
@@ -65,6 +67,10 @@ Only relevant once an instrument rating is held.
 - **(3.2)** Keep a record of this for 3 years.
 
 There is **no requirement of 6 hours of instrument time**. Our earlier assumption was wrong.
+
+**Logbook rule [Decided, 2026-12-21, #43 finding 2]:** the Rating row only switches the line on. The 24 months and the seventh-month start both run from the day the test or check was passed, never from the rating's issue date (the instrument rating does not expire since SOR/2019-119; CAR 401.48 is reserved). The date comes from an **Instrument test or IPC** row, or from a **Flight test** row whose type is exactly "Instrument rating" (the dropdown value, not any text that contains "instrument"). A rating with neither shows **Check data** and says what to add. Record passed tests only: a failed attempt is not a qualifying event.
+
+**Boundary [Decided]:** the period ends the day before the anniversary, like every other period in the logbook (see the boundary rule at the top). Interpretation Act s. 28 would count the anniversary day itself (a test on 2024-01-01 counts for a flight on 2026-01-01). The logbook stays one day early on purpose: too early is harmless, too late is not.
 
 ## Medical certificate (CAR 404.04)
 
