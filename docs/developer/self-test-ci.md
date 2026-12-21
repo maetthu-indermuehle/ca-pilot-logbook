@@ -4,11 +4,10 @@ The self-test (**Logbook > Developer > Self-test**, see [sheet-setup.md](sheet-s
 
 ## What it does
 
-It is started by hand, for one branch: **Actions > Self-test in Google > Run workflow**, or
+It is started for one branch, in one of two ways:
 
-```sh
-gh workflow run self-test.yml --ref my-branch -f parts=backup
-```
+- **Push a branch named `selftest/<parts>`**, for example `git push origin my-branch:selftest/backup`. The part list sits in the branch name (`selftest/setup,flights`, `selftest/everything`); anything after a second slash is ignored, so `selftest/backup/my-change` works too. GitHub uses the workflow file of the pushed branch, so this works before the file is on `main`. Delete the branch afterwards.
+- **Actions > Self-test in Google > Run workflow**, or `gh workflow run self-test.yml --ref my-branch -f parts=backup`. GitHub offers this only once the workflow file is on the default branch (`main`).
 
 1. It runs the Node tests and the personal-data check.
 2. It pushes the branch's `src/` to a separate **CI spreadsheet** (plus `executionApi` in the manifest, like the template workflow). Never to the template, never to a real logbook.
