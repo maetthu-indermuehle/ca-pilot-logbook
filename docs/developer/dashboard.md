@@ -72,8 +72,8 @@ Night rating: required against done, with what is still missing, from Standard 4
 | Night flight time | 10 h | All night columns, on flights from the private pilot licence date on |
 | of which dual | 5 h | Night dual |
 | of which dual cross-country | 2 h | Cross-country night dual |
-| of which solo | 5 h | Night PIC |
-| Solo night take-offs and landings | 10 | On flights with night PIC time: the lower of the night take-offs and night landings |
+| of which solo | 5 h | Night PIC, except on flights with a name in Co-pilot / Passenger (flight crew, so not solo). The line quotes CAR 400.01 and lists the left-out flights. |
+| Solo night take-offs and landings | 10 | On flights with night PIC time, without a name in Co-pilot / Passenger and without dual time at night: the lower of the night take-offs and night landings. Flights with dual and PIC time at night are listed "check by hand". |
 | Dual instrument time | 10 h | Hood and IMC on flights with dual time (any date), plus simulator or FTD time, which counts up to 5 h |
 | Total for the rating | 20 h | Night time plus dual instrument time, as counted above |
 | Qualifying flight | within 12 months | A `Certifications` row of kind **Flight test** with the type **Night rating**. The line shows the date to apply by. |

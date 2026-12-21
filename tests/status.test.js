@@ -506,7 +506,7 @@ test('statusInput_: a missing column says to run the setup', () => {
 
 const nflight = (date, o = {}) => ({
   date: day(date), dual: 0, nightTotal: 0, nightDual: 0, nightPic: 0, xcNightDual: 0,
-  nightTakeoffs: 0, nightLandings: 0, hood: 0, imc: 0, sim: 0, ...o,
+  nightTakeoffs: 0, nightLandings: 0, hood: 0, imc: 0, sim: 0, copilot: '', ...o,
 });
 const nightLines = get('nightRatingLines_');
 const nbase = (flights, certs = [], o = {}) => ({ today: day('2026-11-29'), flights, certs, ...o });
@@ -560,6 +560,45 @@ test('night rating: solo take-offs and landings count the lower number, on night
   assert.strictEqual(l.done, 9);
   assert.match(l.details, /9 take-offs and 10 landings/);
   assert.strictEqual(l.status, 'In progress');
+});
+
+test('night rating: solo means sole flight crew member; a name in Co-pilot / Passenger is not solo (finding 11)', () => {
+  const data = nbase([
+    nflight('2026-01-10', { nightPic: 2, nightTotal: 2, nightTakeoffs: 4, nightLandings: 4, copilot: 'SELF' }),
+    nflight('2026-02-10', { nightPic: 1.5, nightTotal: 1.5, nightTakeoffs: 3, nightLandings: 3, copilot: '' }),
+    // A name before the night rating: the person was flight crew, so this is not solo.
+    nflight('2026-03-10', { nightPic: 4, nightTotal: 4, nightTakeoffs: 5, nightLandings: 5, copilot: 'J. Instructor' }),
+  ], [pplCert]);
+  const solo = nline(data, 'of which solo');
+  assert.strictEqual(solo.done, 3.5);
+  assert.strictEqual(solo.status, 'In progress');
+  assert.match(solo.details, /sole flight crew member \(CAR 400\.01\)/);
+  assert.match(solo.details, /1 flight \(2026-03-10\) with a name in Co-pilot \/ Passenger is not counted \(4 h\)/);
+  const landings = nline(data, 'Solo night take-offs');
+  assert.strictEqual(landings.done, 7);
+  assert.match(landings.details, /7 take-offs and 7 landings/);
+  // The night time itself still counts in the total.
+  assert.strictEqual(nline(data, 'Night flight time').done, 7.5);
+  // Without any name there is no warning, only the rule.
+  const clean = nline(nbase([nflight('2026-01-10', { nightPic: 5, nightTotal: 5 })], [pplCert]), 'of which solo');
+  assert.strictEqual(clean.status, 'Met');
+  assert.doesNotMatch(clean.details, /not counted/);
+  assert.match(clean.details, /CAR 400\.01/);
+});
+
+test('night rating: a flight with both dual and PIC time at night is left out of the solo landings and listed', () => {
+  const data = nbase([
+    nflight('2026-01-10', { nightPic: 1, nightDual: 1, dual: 1, nightTotal: 2, nightTakeoffs: 6, nightLandings: 6 }),
+    nflight('2026-02-10', { nightPic: 1, nightTotal: 1, nightTakeoffs: 2, nightLandings: 2 }),
+  ], [pplCert]);
+  const landings = nline(data, 'Solo night take-offs');
+  assert.strictEqual(landings.done, 2);
+  assert.match(landings.details, /2 take-offs and 2 landings/);
+  assert.match(landings.details, /1 flight \(2026-01-10\) with dual and PIC time at night left out: check by hand/);
+  // The PIC hours of that flight are still solo time.
+  const solo = nline(data, 'of which solo');
+  assert.strictEqual(solo.done, 2);
+  assert.match(solo.details, /with both dual and PIC time at night.*Check by hand/);
 });
 
 test('night rating: instrument time flown at night counts as night time only', () => {
@@ -625,7 +664,7 @@ test('nightRatingInput_: reads the tabs and sums the night columns', () => {
   };
   const input = get('nightRatingInput_')({
     flights: table('flights', [
-      { date: day('2026-01-10'), seNightDual: 1, meNightDual: 0.5, seNightPic: 2, xcNightDual: 0.5, nightTakeoffs: 3, nightLandings: 2, hood: 0.3, seDayDual: 1 },
+      { date: day('2026-01-10'), seNightDual: 1, meNightDual: 0.5, seNightPic: 2, xcNightDual: 0.5, nightTakeoffs: 3, nightLandings: 2, hood: 0.3, seDayDual: 1, copilot: ' J. Smith ' },
       { date: '', total: 1 },
     ]),
     certifications: table('certifications', [{ kind: 'Flight test', type: 'Night rating', date: day('2026-06-10') }]),
@@ -637,6 +676,7 @@ test('nightRatingInput_: reads the tabs and sums the night columns', () => {
   assert.strictEqual(f.nightPic, 2);
   assert.strictEqual(f.dual, 2.5);
   assert.strictEqual(f.hood, 0.3);
+  assert.strictEqual(f.copilot, 'J. Smith');
   assert.strictEqual(input.certs[0].kind, 'Flight test');
 });
 

@@ -543,7 +543,7 @@ function rentalLines_(d) {
  * @param {Object} data
  *   today    day number
  *   flights  [{ date, dual, nightTotal, nightDual, nightPic, xcNightDual,
- *               nightTakeoffs, nightLandings, hood, imc, sim }]
+ *               nightTakeoffs, nightLandings, hood, imc, sim, copilot }]
  *            (hours and counts as numbers; dual = any dual time on the flight)
  *   certs    [{ kind, type, date }]
  * @return {Array<{item, status, done, required, details}>}
@@ -578,9 +578,29 @@ function nightRatingLines_(data) {
 
   const nightTime = sum(night, function (f) { return f.nightTotal; });
   const before = sum(flights.filter(function (f) { return !counts(f); }), function (f) { return f.nightTotal; });
-  const solo = night.filter(function (f) { return f.nightPic > 0; });
-  const takeoffs = sum(solo, function (f) { return f.nightTakeoffs; });
-  const landings = sum(solo, function (f) { return f.nightLandings; });
+  // Solo (CAR 400.01): for a pilot, the time as the sole flight crew member. Night PIC time is
+  // solo, except on a flight with a name in Co-pilot / Passenger: before the night rating a
+  // passenger may not be carried at night, so that person was flight crew (an instructor or a
+  // safety pilot). On a flight with both dual and PIC time at night the take-offs and landings
+  // cannot be told apart, so they are left out and the flight is listed for a check by hand.
+  // The hours of the PIC columns stay solo time (finding 11).
+  const named = function (f) { const n = String(f.copilot || '').trim().toLowerCase(); return n !== '' && n !== 'self'; };
+  const picFlights = night.filter(function (f) { return f.nightPic > 0; });
+  const notSolo = picFlights.filter(named);
+  const soloFlights = picFlights.filter(function (f) { return !named(f); });
+  const mixed = soloFlights.filter(function (f) { return f.nightDual > 0; });
+  const landingFlights = soloFlights.filter(function (f) { return !(f.nightDual > 0); });
+  const takeoffs = sum(landingFlights, function (f) { return f.nightTakeoffs; });
+  const landings = sum(landingFlights, function (f) { return f.nightLandings; });
+  const flightsText = function (list) { return list.length + (list.length === 1 ? ' flight' : ' flights') + ' (' + list.map(function (f) { return dayText_(f.date); }).join(', ') + ')'; };
+  const soloNote = ['Solo means you were the sole flight crew member (CAR 400.01).'];
+  if (notSolo.length) {
+    soloNote.push(flightsText(notSolo) + ' with a name in Co-pilot / Passenger ' + (notSolo.length === 1 ? 'is' : 'are') +
+      ' not counted (' + round(sum(notSolo, function (f) { return f.nightPic; })) + ' h): before the night rating nobody may be carried at night, so that person was flight crew. Remove the name if you flew alone.');
+  }
+  if (mixed.length) {
+    soloNote.push(flightsText(mixed) + ' with both dual and PIC time at night: the take-offs and landings are not counted as solo. Check by hand.');
+  }
 
   let air = 0;
   let sim = 0;
@@ -622,9 +642,9 @@ function nightRatingLines_(data) {
     line('Night flight time', nightTime, 10, nightNote, 'h'),
     line('of which dual', sum(night, function (f) { return f.nightDual; }), 5, '', 'h'),
     line('of which dual cross-country', sum(night, function (f) { return f.xcNightDual; }), 2, '', 'h'),
-    line('of which solo', sum(night, function (f) { return f.nightPic; }), 5, '', 'h'),
+    line('of which solo', sum(soloFlights, function (f) { return f.nightPic; }), 5, soloNote.join(' '), 'h'),
     line('Solo night take-offs and landings', Math.min(takeoffs, landings), 10,
-      takeoffs + ' take-offs and ' + landings + ' landings on night PIC flights.', 'more'),
+      takeoffs + ' take-offs and ' + landings + ' landings on solo night PIC flights.' + (mixed.length ? ' ' + flightsText(mixed) + ' with dual and PIC time at night left out: check by hand.' : ''), 'more'),
     line('Dual instrument time', instrument, 10,
       round(air) + ' h in the air (hood and IMC on dual flights, not counted as night time), ' +
       round(simCounted) + ' h simulator (at most 5 h count, ' + round(sim) + ' h logged).', 'h'),
